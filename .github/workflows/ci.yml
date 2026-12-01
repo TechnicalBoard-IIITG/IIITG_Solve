@@ -8,6 +8,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Check documentation location and local links
+        shell: python
+        run: |
+          import pathlib, re, subprocess
+          from urllib.parse import unquote, urlsplit
+          for name in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0"):
+              path = pathlib.Path(name)
+              if path.suffix.lower() != ".md":
+                  continue
+              assert path.parts[0] == "docs", f"Move {path} into docs/"
+              for target in re.findall(r"\]\(([^\s)]+)\)", path.read_text(encoding="utf-8-sig")):
+                  url = urlsplit(target)
+                  if url.path and not url.scheme and not url.netloc:
+                      assert (path.parent / unquote(url.path)).exists(), f"Broken link in {path}: {target}"
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
@@ -29,6 +43,8 @@ jobs:
           docker compose exec -T api wget -qO- http://mockjudge:8080/submissions/local-fixture | grep -q Accepted
           docker compose exec -T api wget -qO- http://storage:9090/iiitgsolve-private | grep -q iiitgsolve-private
           docker compose exec -T redis redis-cli ping | grep -q PONG
+      - name: Exercise institutional eligibility through the student site
+        run: python3 tests/eligibility.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

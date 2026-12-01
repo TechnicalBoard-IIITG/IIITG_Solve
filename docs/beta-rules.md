@@ -16,7 +16,7 @@ All rows are open. When a decision is made, record the named owner, approver, da
 
 | Decision | Proposed owner | Proposal or evidence needed |
 |---|---|---|
-| Login | Institutional IT liaison | Confirm institutional OIDC availability or approve single-use institutional email OTP. |
+| Login | Institutional IT liaison | Local development uses single-use email codes and a test inbox. Confirm institutional OIDC availability or approve live OTP delivery and its sender. |
 | Eligibility | Roster coordinator | Identify an authorised roster custodian, verification process and correction contact. |
 | Schedule and selection | Contest coordinator | One daily problem per division at midnight IST for 24 hours. Four Sunday problems per division at 20:00 IST for 90 minutes. Randomly select from eligible approved problems and maintain reserves. |
 | Scoring | Championship coordinator | Daily solve 100 points. Sunday slots 100, 200, 300 and 400 points. Contest penalty sums minutes to first accepted solve plus 20 per preceding wrong attempt, excluding compile and internal errors. |

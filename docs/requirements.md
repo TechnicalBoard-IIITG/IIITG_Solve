@@ -14,6 +14,8 @@ A college-exclusive programming competition platform for IIIT Guwahati. The prod
 - Administrative dashboard for operational changes.
 
 ### Proposed defaults (not institutional policy)
+Development status: the email-code fallback, server-side roster verification and monthly division assignment are implemented locally. Institutional approval for real student records and email delivery remains open.
+
 Two daily problems (one per division), midnight IST release, 24-hour window; four questions per division on Sundays at 20:00 IST, 90 minutes; separate division championships; 100 points per daily solve; contest problems worth 100/200/300/400 points; ranked POTDs monitored as well as contests. Prize amounts remain unset until funded and approved. Recording retention: 90 days, subject to approval. All schedules are interpreted in Asia/Kolkata and stored as UTC instants.
 
 ## 2. Actors and access

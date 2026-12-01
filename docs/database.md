@@ -31,6 +31,8 @@ erDiagram
 ```
 
 ## 3. Identity and access
+Migrations 000001–000004 implement divisions, verified email identities, OTP challenges, hashed sessions, the operator-managed roster, effective-month study years and monthly memberships. A successful verification deletes its challenge. Logout or roster deactivation deletes sessions. Memberships currently use a Kolkata month date as their competition key until championship records are introduced. The tables below describe the broader design.
+
 | Table | Columns and key constraints |
 |---|---|
 | users | id PK, email UNIQUE (normalised), display_name, status, verified_at, last_login_at; exact institutional domain enforced at authentication |
