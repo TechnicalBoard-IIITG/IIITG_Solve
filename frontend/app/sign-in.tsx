@@ -1,0 +1,57 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+
+type Profile = { email: string; csrf: string; division?: string };
+
+export default function SignIn() {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const refresh = useCallback(async () => {
+    const response = await fetch("/api/v1/me", { cache: "no-store" });
+    if (response.status === 401) { setProfile(null); return; }
+    if (!response.ok) throw new Error("Account details are unavailable.");
+    setProfile(await response.json());
+  }, []);
+  useEffect(() => { refresh().catch(() => setMessage("Account details are unavailable.")); }, [refresh]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const action = profile ? "logout" : sent ? "verify" : "code";
+      const response = await fetch("/api/v1/auth/" + action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(profile && { "X-CSRF-Token": profile.csrf }) },
+        body: JSON.stringify(sent ? { email, code } : { email }),
+      });
+      if (!response.ok) throw new Error(response.status === 401 ? "Check your code and roster eligibility." : "Sign-in service unavailable. Try again.");
+      if (action === "code") {
+        setSent(true);
+        setMessage("Check your institutional inbox for a code. Use it here within ten minutes.");
+      } else {
+        setSent(false);
+        setCode("");
+        await refresh();
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Request failed.");
+    } finally { setBusy(false); }
+  }
+  return <section aria-label="Student account">
+    <form onSubmit={submit}>
+      {profile ? <><p>{profile.email} · {profile.division}</p><button disabled={busy}>Sign out</button></> :
+        <><label>Institutional email <input required type="email" autoComplete="email" readOnly={sent} value={email} onChange={e => setEmail(e.target.value)} /></label>
+          {sent && <p><label>Sign-in code <input required inputMode="numeric" pattern="[0-9]{8}" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} /></label></p>}
+          <button disabled={busy}>{sent ? "Verify code" : "Send sign-in code"}</button>
+          {sent && <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setMessage(""); }}>Start again</button>}
+        </>}
+    </form>
+    <p role="status">{message}</p>
+  </section>;
+}

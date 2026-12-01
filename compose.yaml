@@ -16,6 +16,8 @@ services:
         condition: service_completed_successfully
     environment:
       DATABASE_URL: &database-url postgres://iiitgsolve_dev:local-development-only@db:5432/iiitgsolve?sslmode=disable
+      SMTP_ADDRESS: mail:1025
+      AUTH_LOCAL_MAIL: "true"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
       interval: 3s
@@ -55,6 +57,10 @@ services:
       retries: 20
   redis:
     image: redis:7-alpine
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
   storage:
     image: adobe/s3mock:4.11.0
     environment:

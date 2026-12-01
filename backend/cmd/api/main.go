@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"iiitgsolve/backend/internal/auth"
 	"log"
 	"net/http"
 	"os"
@@ -19,6 +20,9 @@ func main() {
 	}
 	defer db.Close()
 	router := chi.NewRouter()
+	local := os.Getenv("AUTH_LOCAL_MAIL") == "true"
+	service := auth.Service{DB: db, Deliver: auth.Mailer(os.Getenv("SMTP_ADDRESS"), local), SecureCookies: !local}
+	service.Register(router)
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
