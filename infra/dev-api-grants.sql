@@ -16,4 +16,6 @@ GRANT SELECT, INSERT ON audit_logs TO iiitgsolve_api;
 GRANT SELECT, INSERT, UPDATE(state,reviewer_id) ON role_changes TO iiitgsolve_api;
 GRANT INSERT, DELETE ON user_roles TO iiitgsolve_api;
 GRANT SELECT ON draft_conflicts TO iiitgsolve_api;
+GRANT SELECT, INSERT ON problem_versions, problem_validations, problem_approvals TO iiitgsolve_api;
+GRANT SELECT ON approved_problem_pool TO iiitgsolve_api;
 COMMIT;
