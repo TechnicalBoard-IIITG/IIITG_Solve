@@ -1,0 +1,50 @@
+name: iiitgsolve
+x-backend: &backend
+  build: ./backend
+  image: iiitgsolve-backend:dev
+
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+  worker:
+    <<: *backend
+    command: ["worker"]
+  scheduler:
+    <<: *backend
+    command: ["scheduler"]
+  mockjudge:
+    <<: *backend
+    command: ["mockjudge"]
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: iiitgsolve
+      POSTGRES_USER: iiitgsolve_dev
+      POSTGRES_PASSWORD: local-development-only
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iiitgsolve_dev -d iiitgsolve"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+  storage:
+    image: adobe/s3mock:4.11.0
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIALBUCKETS: iiitgsolve-private
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /data
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAINFILES_ON_EXIT: "true"
+    volumes:
+      - object-data:/data
+
+volumes:
+  postgres-data:
+  object-data:
