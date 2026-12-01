@@ -1,0 +1,35 @@
+name: Platform checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  development-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Check Go services
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Build and start on a fresh database
+        run: docker compose up --build -d --wait
+      - name: Verify services and repeat migration
+        run: |
+          curl --fail --retry 15 --retry-connrefused http://localhost:3000/ | grep -q IIITGSolve
+          curl --fail http://localhost:8080/readyz
+          docker compose run --rm migrate
+          test "$(docker compose exec -T db psql -U iiitgsolve_dev -Atc 'SELECT string_agg(code, chr(44) ORDER BY code) FROM divisions' -d iiitgsolve)" = "junior,senior"
+          docker compose exec -T api wget -qO- --post-data='{}' http://mockjudge:8080/submissions | grep -q local-fixture
+          docker compose exec -T api wget -qO- http://mockjudge:8080/submissions/local-fixture | grep -q Accepted
+          docker compose exec -T api wget -qO- http://storage:9090/iiitgsolve-private | grep -q iiitgsolve-private
+          docker compose exec -T redis redis-cli ping | grep -q PONG
+      - if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down --volumes
