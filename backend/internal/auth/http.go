@@ -133,6 +133,20 @@ func (s Service) verify(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
+	var division sql.NullString
+	err = tx.QueryRowContext(ctx, "SELECT monthly_division($1,now())", id).Scan(&division)
+	if err != nil {
+		failed(w, err)
+		return
+	}
+	if !division.Valid {
+		if err = tx.Commit(); err != nil {
+			failed(w, err)
+			return
+		}
+		failed(w, ErrDenied)
+		return
+	}
 	_, err = tx.ExecContext(ctx, `DELETE FROM sessions WHERE token_digest=$1 OR expires_at<=now()`, digest(cookieValue(r, sessionName)))
 	if err != nil {
 		failed(w, err)
@@ -158,13 +172,18 @@ func csrf(token string) string {
 func (s Service) me(w http.ResponseWriter, r *http.Request) {
 	token := cookieValue(r, sessionName)
 	var email string
-	err := s.DB.QueryRowContext(r.Context(), `SELECT u.email FROM users u JOIN sessions s ON u.id=s.user_id JOIN student_roster r ON r.email=u.email AND r.active WHERE s.token_digest=$1 AND s.expires_at>now()`, digest(token)).Scan(&email)
+	var division sql.NullString
+	err := s.DB.QueryRowContext(r.Context(), `SELECT u.email, monthly_division(u.id,now()) FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token_digest=$1 AND s.expires_at>now()`, digest(token)).Scan(&email, &division)
 	if err != nil {
 		failed(w, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"email": email, "csrf": csrf(token)})
+	if !division.Valid {
+		failed(w, ErrDenied)
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]string{"email": email, "csrf": csrf(token), "division": division.String})
 }
 func (s Service) logout(w http.ResponseWriter, r *http.Request) {
 	token := cookieValue(r, sessionName)
