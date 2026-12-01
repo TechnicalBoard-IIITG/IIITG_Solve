@@ -11,6 +11,8 @@ import (
 	"log"
 	"mime"
 	"net/http"
+
+	"iiitgsolve/backend/internal/access"
 )
 
 const sessionName = "iiitgsolve_session"
@@ -28,6 +30,13 @@ func (s Service) Register(r chi.Router) {
 		r.Post("/auth/verify", s.verify)
 		r.Get("/me", s.me)
 		r.Post("/auth/logout", s.logout)
+		access.Service{DB: s.DB}.Register(r, func(r *http.Request) ([]byte, bool) {
+			token := cookieValue(r, sessionName)
+			if token == "" {
+				return nil, false
+			}
+			return digest(token), hmac.Equal([]byte(csrf(token)), []byte(r.Header.Get("X-CSRF-Token")))
+		})
 	})
 }
 

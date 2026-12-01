@@ -1,0 +1,71 @@
+package access
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"regexp"
+
+	"github.com/go-chi/chi/v5"
+)
+
+type Credentials func(*http.Request) (sessionDigest []byte, csrfValid bool)
+type endpoint func(*http.Request, []byte) (any, error)
+
+var uuidPattern = regexp.MustCompile("^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$")
+
+func (s Service) Register(r chi.Router, credentials Credentials) {
+	route := func(method, path string, action endpoint) {
+		r.MethodFunc(method, path, func(w http.ResponseWriter, r *http.Request) {
+			session, csrfOK := credentials(r)
+			if len(session) == 0 {
+				respond(w, nil, unavailable)
+				return
+			}
+			if method != "GET" && !csrfOK {
+				respond(w, nil, forbidden)
+				return
+			}
+			if id := chi.URLParam(r, "id"); id != "" && !uuidPattern.MatchString(id) {
+				respond(w, nil, invalid)
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, 4096)
+			result, err := action(r, session)
+			respond(w, result, err)
+		})
+	}
+	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+}
+func decode(r *http.Request, v any) error {
+	typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if typ != "application/json" || d.Decode(v) != nil || d.Decode(&struct{}{}) != io.EOF {
+		return invalid
+	}
+	return nil
+}
+func respond(w http.ResponseWriter, result any, err error) {
+	if err != nil {
+		status := http.StatusInternalServerError
+		switch {
+		case errors.Is(err, unavailable):
+			status = 401
+		case errors.Is(err, forbidden):
+			status = 403
+		case errors.Is(err, missing):
+			status = 404
+		case errors.Is(err, invalid):
+			status = 400
+		case errors.Is(err, conflict):
+			status = 409
+		}
+		http.Error(w, http.StatusText(status), status)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
