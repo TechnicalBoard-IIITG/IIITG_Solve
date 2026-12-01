@@ -28,7 +28,7 @@ func (s Service) createDraft(ctx context.Context, token []byte, statement string
 		if err != nil {
 			return nil, err
 		}
-		return map[string]string{"id": id}, nil
+		return map[string]string{"id": id}, record(ctx, tx, a, "draft.create", "draft", id, "absent", "draft", "authoring")
 	})
 }
 
@@ -63,7 +63,7 @@ func (s Service) draft(ctx context.Context, token []byte, id string, review bool
 			if n == 0 {
 				return nil, conflict
 			}
-			return map[string]string{"status": "reviewed"}, nil
+			return map[string]string{"status": "reviewed"}, record(ctx, tx, a, "draft.review", "draft", id, "draft", "reviewed", "independent_review")
 		}
 		grant := "problem.review"
 		if owner == a.id {
@@ -76,6 +76,6 @@ func (s Service) draft(ctx context.Context, token []byte, id string, review bool
 		if !allowed {
 			return nil, missing
 		}
-		return map[string]string{"id": id, "statement": statement}, nil
+		return map[string]string{"id": id, "statement": statement}, record(ctx, tx, a, "draft.read", "draft", id, "private", "private", "content_review")
 	})
 }

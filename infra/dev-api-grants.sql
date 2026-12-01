@@ -1,0 +1,16 @@
+-- Local development credentials only. Migrations run as a separate database owner.
+BEGIN;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='iiitgsolve_api') THEN
+  CREATE ROLE iiitgsolve_api LOGIN PASSWORD 'api-development-only';
+ END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO iiitgsolve_api;
+GRANT SELECT ON users, student_roster, roster_years, divisions, memberships, sessions,
+ roles, role_permissions, permissions, user_roles, problem_drafts, draft_reviews, submission_sources TO iiitgsolve_api;
+GRANT INSERT ON users, memberships, sessions, problem_drafts, draft_reviews TO iiitgsolve_api;
+GRANT UPDATE(verified_at) ON users, student_roster TO iiitgsolve_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON otp_challenges TO iiitgsolve_api;
+GRANT DELETE, UPDATE(expires_at) ON sessions TO iiitgsolve_api;
+GRANT SELECT, INSERT ON audit_logs TO iiitgsolve_api;
+COMMIT;

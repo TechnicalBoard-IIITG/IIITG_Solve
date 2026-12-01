@@ -26,7 +26,8 @@ def sql(statement):
 
 
 def roster(student, year, active=True, month="2020-01-01"):
-    compose("api", "roster", stdin=HEADER + f"{student}@iiitg.ac.in,{student},{active},{month},{year}\n")
+    subprocess.run(["docker","compose","run","--rm","-T","roster"], check=True, text=True,
+                   input=HEADER + f"{student}@iiitg.ac.in,{student},{active},{month},{year}\n")
 
 
 def browser():

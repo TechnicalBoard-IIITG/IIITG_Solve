@@ -22,7 +22,7 @@ Import a synthetic roster entry using the operator CLI. The example uses a verif
 @'
 email,roll_number,active,effective_month,study_year
 demo@iiitg.ac.in,DEMO-001,true,2020-01-01,1
-'@ | docker compose exec -T api roster
+'@ | docker compose run --rm -T roster
 ```
 
 Open the student site, request a code for the demo address and read it in [the local Mailpit inbox](http://localhost:8025). Enter the eight-digit code in the same browser. The account view shows the assigned division. Use `MAIL_PORT` to change the inbox port. Run `python tests/eligibility.py` against a disposable local stack for the end-to-end checks. The suite creates synthetic records.

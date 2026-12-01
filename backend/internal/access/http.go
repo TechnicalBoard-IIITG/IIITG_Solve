@@ -7,6 +7,7 @@ import (
 	"mime"
 	"net/http"
 	"regexp"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -38,6 +39,17 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/admin/audit", func(r *http.Request, t []byte) (any, error) {
+		var before int64
+		if v := r.URL.Query().Get("before"); v != "" {
+			var err error
+			before, err = strconv.ParseInt(v, 10, 64)
+			if err != nil || before <= 0 {
+				return nil, invalid
+			}
+		}
+		return s.audit(r.Context(), t, before)
+	})
 	route("GET", "/submission-sources/{id}", func(r *http.Request, t []byte) (any, error) { return s.source(r.Context(), t, chi.URLParam(r, "id")) })
 	route("POST", "/admin/drafts", func(r *http.Request, t []byte) (any, error) {
 		var in struct{ Statement string }
