@@ -63,7 +63,7 @@ Each Go module owns domain logic and repository interfaces; cross-module coordin
 | outbox | Reliable async dispatch | At-least-once, idempotent consumers |
 
 ## 4. Authentication and authorisation
-The implemented student flow uses institutional email OTP. The frontend proxies same-origin API requests, the API binds each code to the requesting browser, and each verified session checks the active roster. The local environment delivers email to Mailpit. The OIDC and admin controls below describe later work.
+The student flow uses institutional email OTP. The frontend proxies same-origin API requests, the API binds each code to the requesting browser, and each verified session checks the active roster. The local environment delivers email to Mailpit. Staff API operations check live grants inside their database transaction. Role changes take an exclusive advisory lock, revoke the recipient's sessions and append audit metadata at commit. Institutional OIDC and admin MFA remain open.
 
 Institutional OIDC if supported: authorisation code + PKCE, state and nonce; validate tokens, issuer/audience/expiry, verified exact-domain email and hosted-domain claim where applicable. Match active student roster and bind stable issuer/subject. OTP fallback: short expiry, hashed code, single use, rate limits and generic responses. Use server-side session with Secure, HttpOnly, SameSite cookie, CSRF token for mutations and rotation on login/privilege change. Admin MFA and least privilege; check ownership and permission for every resource. Never rely on UI hiding controls.
 

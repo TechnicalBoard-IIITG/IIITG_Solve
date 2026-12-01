@@ -1,6 +1,6 @@
 # IIITGSolve — 20-Step Engineering Roadmap
 
-Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. Steps 2 and 3 implement the development stack, migrations, CI, email-code sign-in, roster verification and monthly division locks. Step 4 introduces staff permissions. Institutional approvals and staffing are pending.
+Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. Steps 2–4 deliver the development stack, student eligibility, staff permissions, ownership checks and audited role changes. Step 5 adds problem versioning, hidden tests and validation before publication. Institutional approvals and staffing are pending.
 
 ## Implementation sequence
 

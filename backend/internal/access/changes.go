@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 )
 
 type proposal struct {
@@ -24,7 +25,7 @@ func (s Service) propose(ctx context.Context, t []byte, p proposal) (any, error)
 		default:
 			return nil, invalid
 		}
-		if p.Target == a.id {
+		if strings.EqualFold(p.Target, a.id) {
 			return nil, forbidden
 		}
 		var targetOK, roleOK, assigned bool

@@ -45,6 +45,8 @@ jobs:
           docker compose exec -T redis redis-cli ping | grep -q PONG
       - name: Exercise institutional eligibility through the student site
         run: python3 tests/eligibility.py
+      - name: Verify staff permissions and independent approvals
+        run: python3 tests/access.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

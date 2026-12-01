@@ -143,6 +143,8 @@ This uses transactional solve projections, which must reconcile to the ledger. N
 Replay source is private. Verify ownership of sessions and submissions and matching event/problem. Use bounded chunks and asynchronous reconstruction; retain explicit gaps. Upload object under unique immutable key, verify digest and commit metadata before ack; reconcile orphan objects after failed transaction. Retention worker locks session and checks active holds before deleting; audit access, deletion and hold actions. Do not store unrelated browser/system contents. Flags do not change eligibility directly; a reviewed decision and authorised score adjustment do.
 
 ## 9. Admin, notification and audit
+Migrations 000005–000008 implement role grants, private draft and source ownership, role-change decisions, and append-only audit access for the API login. The draft conflict view derives distinct users from committed access records. When events acquire problem versions in later steps, their assignments must retain the draft relationship for prize checks. Submission intake will supply the owner of each source from the authenticated session.
+
 | Table | Columns and constraints |
 |---|---|
 | announcements | id PK, author_id FK, division_id nullable FK, title, body, publish_at, expires_at |
