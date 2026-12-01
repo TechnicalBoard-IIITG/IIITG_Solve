@@ -33,6 +33,7 @@ export default function ProblemBank() {
   const [versions, setVersions] = useState<Version[]>([]);
   const [version, setVersion] = useState<Version | null>(null);
   const [draft, setDraft] = useState("");
+  const [ownDrafts, setOwnDrafts] = useState<string[]>([]);
   const [manifest, setManifest] = useState(JSON.stringify(initialManifest, null, 2));
   const [programs, setPrograms] = useState({ reference_wasm: "", oracle_wasm: "" });
   const [message, setMessage] = useState("");
@@ -45,6 +46,7 @@ export default function ProblemBank() {
       const me = await request("me");
       const access = await request("me/access");
       setCsrf(me.csrf); setGrants(access.permissions);
+      if (access.permissions.includes("problem.author")) setOwnDrafts(await request("admin/drafts"));
       await refresh();
     })().catch(() => setMessage("Sign in with a setter or reviewer account to open the problem bank."));
   }, []);
@@ -64,7 +66,7 @@ export default function ProblemBank() {
     const fields = JSON.parse(manifest);
     if (!fields.title || !programs.reference_wasm || !programs.oracle_wasm) throw new Error("Enter a title and attach both programs.");
     let id = draft;
-    if (!id) { id = (await request("admin/drafts", csrf, { statement: fields.title })).id; setDraft(id); }
+    if (!id) { id = (await request("admin/drafts", csrf, { statement: fields.title })).id; setDraft(id); setOwnDrafts(ids => [...ids, id]); }
     const saved = await request("admin/drafts/" + id + "/versions", csrf, { ...fields, ...programs });
     await refresh(); await open(saved.id);
   }
@@ -76,6 +78,14 @@ export default function ProblemBank() {
   return <main style={{ maxWidth: "58rem" }}>
     <a href="/">Student account</a><h1>Private problem bank</h1>
     {(setter || reviewer) && <fieldset disabled={busy} style={{ border: 0, padding: 0 }}>
+      {setter && <p><label>Authoring draft <select value={ownDrafts.includes(draft) ? draft : ""} onChange={e => {
+        const id=e.target.value;
+        void work(async () => {
+          const statement=id ? (await request("admin/drafts/"+id)).statement : "";
+          setVersion(null); setDraft(id); setPrograms({reference_wasm:"",oracle_wasm:""});
+          setManifest(JSON.stringify({...initialManifest,statement},null,2));
+        });
+      }}><option value="">New problem</option>{ownDrafts.map(id => <option key={id}>{id}</option>)}</select></label></p>}
       <label>Saved versions <select value={version?.id ?? ""} onChange={e => {
         const id = e.target.value;
         if (id) void work(() => open(id));
@@ -85,7 +95,7 @@ export default function ProblemBank() {
       </select></label>
       <p><label>Problem manifest (JSON)<br/><textarea rows={23} style={{width:"100%",fontFamily:"monospace"}} value={manifest}
         readOnly={!setter} onChange={e => setManifest(e.target.value)}/></label></p>
-      {setter && <>
+      {setter && (!version || ownDrafts.includes(draft)) && <>
         {(["reference_wasm","oracle_wasm"] as const).map(key => <p key={key}><label>{key === "reference_wasm" ? "Reference solution" : "Brute-force oracle"} (WASI .wasm)
           <input type="file" accept=".wasm" onChange={e => { const file=e.target.files?.[0]; if(file) void work(async () => {
             const encoded = await encodeFile(file); setPrograms(current => ({...current,[key]:encoded}));
@@ -93,8 +103,14 @@ export default function ProblemBank() {
         <button onClick={() => void work(save)}>Save immutable revision</button>
       </>}
       {version && <p>Saved revision {version.revision} · {version.state}</p>}
+      {version && <button onClick={() => void work(async () => {
+        const saved = await request("admin/versions/"+version.id);
+        const url=URL.createObjectURL(new Blob([JSON.stringify(saved.package,null,2)],{type:"application/json"}));
+        const link=document.createElement("a"); link.href=url; link.download="problem-revision-"+version.revision+".json"; link.click();
+        setTimeout(() => URL.revokeObjectURL(url),1000);
+      })}>Download saved package for review</button>}
       {version?.state === "draft" && <button onClick={() => void work(() => act("validate"))}>Validate saved revision</button>}
-      {reviewer && version?.state === "validated" && <button onClick={() => void work(() => act("approve"))}>Approve saved revision for scheduling</button>}
+      {reviewer && version?.state === "validated" && !ownDrafts.includes(draft) && <button onClick={() => void work(() => act("approve"))}>Approve saved revision for scheduling</button>}
     </fieldset>}
     <p role="status">{message}</p>
   </main>;

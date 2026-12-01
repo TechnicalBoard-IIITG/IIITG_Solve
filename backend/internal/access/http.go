@@ -45,6 +45,8 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
 	route("GET", "/admin/versions", func(r *http.Request, t []byte) (any, error) { return s.versions(r.Context(), t) })
+	route("GET", "/admin/drafts", func(r *http.Request, t []byte) (any, error) { return s.ownDrafts(r.Context(), t) })
+	route("POST", "/admin/versions/{id}/approve", func(r *http.Request, t []byte) (any, error) { return s.approve(r.Context(), t, chi.URLParam(r, "id")) })
 	route("POST", "/admin/versions/{id}/validate", func(r *http.Request, t []byte) (any, error) {
 		return s.validateVersion(r.Context(), t, chi.URLParam(r, "id"))
 	})
