@@ -1,6 +1,6 @@
-# IIITGSolve — 20-Step Engineering Roadmap
+﻿# IIITGSolve — 20-Step Engineering Roadmap
 
-Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The workspace currently contains design documents. All implementation milestones below are planned.
+Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. The development stack, migrations and CI are running. Institutional approvals and staffing are pending.
 
 ## Implementation sequence
 
@@ -28,6 +28,33 @@ Start problem preparation and institutional approvals in step 1. Both can procee
 | 18 | Benchmark the full contest in staging and rehearse recovery. Exercise 500 concurrent students, bursts of 100 submissions per minute and replay uploads using a documented language mix. | Record ordinary API p95 below 300 ms and judge queue p95 below 30 s on the benchmark, or fix and retest. Restore encrypted backups into a fresh environment and measure against the proposed 24-hour recovery point and four-hour recovery time. |
 | 19 | Run a no-prize mock Sunday in both divisions. Exercise registration through appeals, keyboard access, judge isolation, incident response and rollback with students and coordinators. | Release blockers are fixed and retested. Coordinators can run the next event using the runbook, approved inventory and reserves. |
 | 20 | Launch the no-prize closed beta after institutional approval for real identity and student data. Hand over deployment, setter and admin guides with the test reports. Treat cash prizes as a subsequent release decision. | A coordinator operates a live beta event and reconciles its results. Cash awards stay disabled until the college approves funding, allocation and payout procedures and an independent review clears the controls. |
+
+## Planned commits by step
+
+Each item in the last column is one planned commit, in order. Include the checks for each change with its implementation. The 16 big steps get six commits each. The four smaller steps get two each, for **100 planned commits**.
+
+| Step | Size | Commits | Commit sequence |
+|---|---|---:|---|
+| 1 | Smaller | 2 | 1. Beta rules and decision owners<br>2. Division inventory and reviewer assignments |
+| 2 | Smaller | 2 | 1. Development services and application skeleton<br>2. Migrations, health checks and CI |
+| 3 | Big | 6 | 1. Identity schema<br>2. Institutional login<br>3. Secure sessions<br>4. Roster verification<br>5. Monthly division assignment<br>6. Eligibility integration tests |
+| 4 | Big | 6 | 1. Permission model<br>2. Service-level access checks<br>3. Resource ownership<br>4. Redacted audit trail<br>5. Dual approval and conflict records<br>6. Permission and audit tests |
+| 5 | Big | 6 | 1. Versioned problem schema<br>2. Private test storage<br>3. Setter draft interface<br>4. Differential validation<br>5. Independent approval<br>6. Publication and immutability tests |
+| 6 | Big | 6 | 1. Policy and IST windows<br>2. Candidate selection<br>3. Transactional reservation<br>4. Release scheduler<br>5. Reserve and cancellation workflow<br>6. Scheduler race and boundary tests |
+| 7 | Smaller | 2 | 1. Released problem view and accessible editor<br>2. Mock sample and custom runs with visibility checks |
+| 8 | Big | 6 | 1. Submission schema<br>2. Eligibility and deadline checks<br>3. Request deduplication<br>4. Atomic submission and outbox write<br>5. Submission status API<br>6. Retry and restart tests |
+| 9 | Big | 6 | 1. Isolated judge deployment<br>2. Judge0 adapter<br>3. Language wrappers and limits<br>4. Job leasing and retries<br>5. Public verdict mapping<br>6. Integration and isolation checks |
+| 10 | Big | 6 | 1. Score ledger<br>2. First-solve transaction<br>3. Standings query<br>4. Division leaderboard<br>5. Live updates and reconnect<br>6. Concurrency and reconciliation tests |
+| 11 | Big | 6 | 1. Contest slots and problem sets<br>2. Registration and rules<br>3. Timed contest interface<br>4. Clarifications<br>5. Penalties and shared ranks<br>6. Two-division contest tests |
+| 12 | Big | 6 | 1. Audited event actions<br>2. Pause and extension<br>3. Cancellation and score reversal<br>4. Version corrections<br>5. Rejudge generations<br>6. Notices and incident tests |
+| 13 | Big | 6 | 1. Monitoring notice and session binding<br>2. Editor change capture<br>3. Client batch buffer<br>4. Durable ingestion and acknowledgements<br>5. Submission digest linkage<br>6. Unicode and reconnect tests |
+| 14 | Big | 6 | 1. Snapshot reconstruction<br>2. Reviewer access and audit<br>3. Seekable timeline<br>4. Diffs and gap markers<br>5. Evidence holds and expiry<br>6. Playback and retention tests |
+| 15 | Big | 6 | 1. Case queue<br>2. Evidence review and similarity fixtures<br>3. Student notices and responses<br>4. Independent appeals<br>5. Dual approval and finalist checks<br>6. Case workflow tests |
+| 16 | Big | 6 | 1. Month closure checks<br>2. Ledger reconciliation<br>3. Versioned standings snapshots<br>4. Tie allocation and conflicts<br>5. Dual prize approval and payout references<br>6. Finalisation and correction tests |
+| 17 | Big | 6 | 1. Reminders and announcements<br>2. Personal history and streaks<br>3. Archive and editorial release<br>4. Unranked upsolving<br>5. Historical winners<br>6. Coordinator health dashboard |
+| 18 | Big | 6 | 1. Staging workload fixtures<br>2. Load scenarios<br>3. Latency and queue report<br>4. Bottleneck fixes and rerun<br>5. Backup and restore drill<br>6. Recovery results and runbook |
+| 19 | Smaller | 2 | 1. Mock contest fixtures and drill script<br>2. Drill findings, release fixes and retest evidence |
+| 20 | Smaller | 2 | 1. Release configuration and handover guides<br>2. Beta launch record and reconciled event results |
 
 ## Goal
 Deliver a closed-beta POTD and Sunday contest platform with two divisions, institutional authentication, judge integration, monthly scoring, code replay, integrity reviews and a role-based administration portal. Cash prizes are enabled only after institutional approval and security/operational gates. This is an ambitious full-time prototype schedule; production hardening and problem preparation can require additional weeks. Prefer a functioning vertical slice over premature optimisation.

@@ -1,4 +1,4 @@
-# IIITGSolve closed-beta rules and decisions
+﻿# IIITGSolve closed-beta rules and decisions
 
 Draft for coordinator and college review. The beta carries no cash awards. Role assignments below identify who should resolve each question. Named owners and institutional sign-off are pending.
 
@@ -27,4 +27,4 @@ All rows are open. When a decision is made, record the named owner, approver, da
 | Hosting | Platform lead | Confirm hosting budget and how judge capacity will be measured before the mock contest. |
 | Future prizes | College finance liaison | Confirm funding, division allocation, tie handling, conflict checks, two approvers and external payout process before announcing any cash awards. |
 
-Source of competition requirements and proposed defaults: [requirements](../requirements.md).
+Source of competition requirements and proposed defaults: [requirements](requirements.md).
