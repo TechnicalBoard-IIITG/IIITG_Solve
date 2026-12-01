@@ -109,6 +109,20 @@ func (s Service) verify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id string
+	var active bool
+	err = tx.QueryRowContext(ctx, "SELECT active FROM student_roster WHERE email=$1 FOR SHARE", email).Scan(&active)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !active) {
+		if err = tx.Commit(); err != nil {
+			failed(w, err)
+			return
+		}
+		failed(w, ErrDenied)
+		return
+	}
+	if err != nil {
+		failed(w, err)
+		return
+	}
 	err = tx.QueryRowContext(ctx, `INSERT INTO users(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET verified_at=now() RETURNING id`, email).Scan(&id)
 	if err != nil {
 		failed(w, err)
@@ -144,7 +158,7 @@ func csrf(token string) string {
 func (s Service) me(w http.ResponseWriter, r *http.Request) {
 	token := cookieValue(r, sessionName)
 	var email string
-	err := s.DB.QueryRowContext(r.Context(), `SELECT u.email FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token_digest=$1 AND s.expires_at>now()`, digest(token)).Scan(&email)
+	err := s.DB.QueryRowContext(r.Context(), `SELECT u.email FROM users u JOIN sessions s ON u.id=s.user_id JOIN student_roster r ON r.email=u.email AND r.active WHERE s.token_digest=$1 AND s.expires_at>now()`, digest(token)).Scan(&email)
 	if err != nil {
 		failed(w, err)
 		return
