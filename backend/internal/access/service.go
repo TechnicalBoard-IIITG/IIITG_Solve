@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"iiitgsolve/backend/internal/problems"
 )
 
 var (
@@ -15,7 +16,10 @@ var (
 	conflict    = errors.New("change conflicts with current state")
 )
 
-type Service struct{ DB *sql.DB }
+type Service struct {
+	DB    *sql.DB
+	Store *problems.Store
+}
 type actor struct{ id, requestID string }
 type operation func(context.Context, *sql.Tx, actor) (any, error)
 

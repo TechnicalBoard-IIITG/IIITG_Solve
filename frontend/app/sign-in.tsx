@@ -6,6 +6,7 @@ type Profile = { email: string; csrf: string; division?: string };
 
 export default function SignIn() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [mayOpenBank, setMayOpenBank] = useState(false);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -16,6 +17,11 @@ export default function SignIn() {
     if (response.status === 401) { setProfile(null); return; }
     if (!response.ok) throw new Error("Account details are unavailable.");
     setProfile(await response.json());
+    const access = await fetch("/api/v1/me/access", { cache: "no-store" });
+    if (access.ok) {
+      const { permissions } = await access.json();
+      setMayOpenBank(permissions.includes("problem.author") || permissions.includes("problem.review"));
+    } else setMayOpenBank(false);
   }, []);
   useEffect(() => { refresh().catch(() => setMessage("Account details are unavailable.")); }, [refresh]);
 
@@ -52,6 +58,7 @@ export default function SignIn() {
           {sent && <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setMessage(""); }}>Start again</button>}
         </>}
     </form>
+    {profile && mayOpenBank && <p><a href="/problems">Open private problem bank</a></p>}
     <p role="status">{message}</p>
   </section>;
 }

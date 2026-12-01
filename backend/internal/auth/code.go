@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"iiitgsolve/backend/internal/problems"
 	"math/big"
 	"net/mail"
 	"strings"
@@ -40,6 +41,7 @@ func codeDigest(browser, code string) []byte {
 }
 
 type Service struct {
+	Store         *problems.Store
 	DB            *sql.DB
 	Deliver       func(context.Context, string, string) error
 	SecureCookies bool

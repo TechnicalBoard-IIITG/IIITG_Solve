@@ -3,6 +3,7 @@ package access
 import (
 	"encoding/json"
 	"errors"
+	"iiitgsolve/backend/internal/problems"
 	"io"
 	"mime"
 	"net/http"
@@ -33,12 +34,25 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 				respond(w, nil, invalid)
 				return
 			}
-			r.Body = http.MaxBytesReader(w, r.Body, 4096)
+			limit := int64(4096)
+			if method == "POST" && path == "/admin/drafts/{id}/versions" {
+				limit = problems.MaxPackage
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			result, err := action(r, session)
 			respond(w, result, err)
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/admin/versions", func(r *http.Request, t []byte) (any, error) { return s.versions(r.Context(), t) })
+	route("GET", "/admin/versions/{id}", func(r *http.Request, t []byte) (any, error) { return s.version(r.Context(), t, chi.URLParam(r, "id")) })
+	route("POST", "/admin/drafts/{id}/versions", func(r *http.Request, t []byte) (any, error) {
+		var p problems.Package
+		if err := decode(r, &p); err != nil {
+			return nil, err
+		}
+		return s.saveVersion(r.Context(), t, chi.URLParam(r, "id"), p)
+	})
 	route("GET", "/admin/role-changes", func(r *http.Request, t []byte) (any, error) { return s.pending(r.Context(), t) })
 	route("POST", "/admin/role-changes", func(r *http.Request, t []byte) (any, error) {
 		var p proposal
@@ -107,7 +121,11 @@ func respond(w http.ResponseWriter, result any, err error) {
 		case errors.Is(err, conflict):
 			status = 409
 		}
-		http.Error(w, http.StatusText(status), status)
+		message := http.StatusText(status)
+		if errors.Unwrap(err) == invalid {
+			message = err.Error()
+		}
+		http.Error(w, message, status)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

@@ -30,7 +30,7 @@ func (s Service) Register(r chi.Router) {
 		r.Post("/auth/verify", s.verify)
 		r.Get("/me", s.me)
 		r.Post("/auth/logout", s.logout)
-		access.Service{DB: s.DB}.Register(r, func(r *http.Request) ([]byte, bool) {
+		access.Service{DB: s.DB, Store: s.Store}.Register(r, func(r *http.Request) ([]byte, bool) {
 			token := cookieValue(r, sessionName)
 			if token == "" {
 				return nil, false
