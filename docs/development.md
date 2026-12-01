@@ -46,9 +46,26 @@ The staff controls are available through the API. Paths below start at `/api/v1`
 | Inspect own access | `GET /me/access` returns the account ID and effective permissions. |
 | Propose a role change | `POST /admin/role-changes` with `target_id`, `role`, `action` (grant or revoke) and `reason` (staff_assignment, rotation or access_review). |
 | Decide a proposal | `GET /admin/role-changes` lists pending requests. Another super admin posts `{"decision":"approve"}` or `{"decision":"reject"}` to `/admin/role-changes/{id}/decision`. The recipient cannot participate in either decision. |
-| Work on a private draft | Setters post a `statement` to `/admin/drafts`. The author with setter access and authorised reviewers can read `/admin/drafts/{id}`. A different reviewer posts to `/admin/drafts/{id}/review` to sign off. Version validation and publication follow in Step 5. |
+| Work on a private draft | Setters post a `statement` to `/admin/drafts`. The author with setter access and authorised reviewers can read `/admin/drafts/{id}`. A different reviewer posts to `/admin/drafts/{id}/review` to sign off. This initial sign-off is separate from version validation and approval in the private bank. |
 | Inspect conflicts | Coordinators and prize approvers use `GET /admin/drafts/{id}/conflicts` for the IDs of everyone who authored, opened or reviewed the draft. |
 | Read source | `GET /submission-sources/{id}` checks ownership. Step 8 supplies sources through ranked submission intake. |
 | Inspect the audit trail | Super admins use `GET /admin/audit`. Supply `?before=<last-id>` for the next page of up to 100 records. |
 
 Run `python tests/access.py` on a fresh disposable stack before bootstrapping staff. It performs the one-time bootstrap using synthetic accounts and checks concurrent approvals, redaction, access revocation and the database privileges protecting audit records.
+
+## Prepare and approve a problem
+
+Sign in as a setter and open **Private problem bank** from the student account page. Start a problem or choose an existing authoring draft. Enter its statement, division, topics, difficulty, provenance, limits, editorial, Python and C++ starter code, and any function wrappers. Supply an example, a hidden case and a boundary case with distinct inputs. Include the expected output for each.
+
+Paste the sources of two independently written solutions and attach their matching WASI Preview 1 command binaries. Both commands read one test from standard input and write the answer to standard output. To try the fixture programs, run these commands from the repository root in a POSIX shell:
+
+```sh
+GOOS=wasip1 GOARCH=wasm go build -trimpath -ldflags="-s -w" -o /tmp/reference.wasm tests/fixtures/triangular/reference.go
+GOOS=wasip1 GOARCH=wasm go build -trimpath -ldflags="-s -w" -o /tmp/oracle.wasm tests/fixtures/triangular/oracle.go
+```
+
+The fixture computes the sum of integers from 1 through n. Example input 3 yields 6, boundary input 0 yields 0, and hidden input 7 yields 28. The development validator accepts up to 64 cases and an 8 MiB serialized package. It compares each program's output with the expected text, normalises CRLF and ignores one final newline. Other whitespace is significant. Guest programs receive bounded stdout and no mounted filesystem or network access. The validator runs one job at a time with a 30-second batch budget. A busy or interrupted worker can be retried.
+
+Choose **Save immutable revision**, then **Validate saved revision**. The report identifies the first failing program and case. Fix a failing revision by saving a new one. A different reviewer opens the saved version, inspects the source, tests, wrappers and editorial, and can download the package for review or a reproducible rebuild. The automated checks execute the attached binaries. The reviewer verifies source correspondence and assesses test coverage before choosing **Approve saved revision for scheduling**. Student-language wrappers are stored with the revision for the later judge integration.
+
+The staff endpoints are `POST /admin/drafts/{id}/versions`, `GET /admin/versions`, `GET /admin/versions/{id}` and `POST /admin/versions/{id}/validate` or `/approve`, all under `/api/v1`. An identical retry on the same draft returns its existing revision. An interrupted upload can leave an unreferenced content-addressed object. Retry the same package to reuse it. Run `python tests/problem_bank.py` on a disposable stack with Go installed to exercise publication through the website proxy, including a failing oracle and a correction that fails a boundary case.

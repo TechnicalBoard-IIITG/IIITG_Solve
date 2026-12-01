@@ -1,0 +1,8 @@
+.editor { border: 1px solid #a9b3bf; border-radius: .5rem; margin: 1rem 0; padding: 1rem; }
+.editor label { display: grid; gap: .35rem; margin: .6rem 0; }
+.editor input, .editor select, .editor textarea { font: inherit; padding: .4rem; min-width: 0; }
+.editor textarea { resize: vertical; }
+.editor fieldset { border: 1px solid #b7c0ca; margin: .75rem 0; min-width: 0; }
+.editor legend { font-weight: 600; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr)); gap: .8rem; }
+.editor :disabled { color: inherit; opacity: 1; }

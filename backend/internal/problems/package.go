@@ -24,24 +24,26 @@ type Limits struct {
 	OutputBytes int `json:"output_bytes"`
 }
 type Package struct {
-	Title       string              `json:"title"`
-	Statement   string              `json:"statement"`
-	Constraints string              `json:"constraints"`
-	Provenance  string              `json:"provenance"`
-	Editorial   string              `json:"editorial"`
-	Division    string              `json:"division"`
-	Difficulty  string              `json:"difficulty"`
-	Topics      []string            `json:"topics"`
-	Interface   string              `json:"interface"`
-	Limits      Limits              `json:"limits"`
-	Templates   map[string]Template `json:"templates"`
-	Cases       []Case              `json:"cases"`
-	Reference   []byte              `json:"reference_wasm"`
-	Oracle      []byte              `json:"oracle_wasm"`
+	Title           string              `json:"title"`
+	Statement       string              `json:"statement"`
+	Constraints     string              `json:"constraints"`
+	Provenance      string              `json:"provenance"`
+	Editorial       string              `json:"editorial"`
+	Division        string              `json:"division"`
+	Difficulty      string              `json:"difficulty"`
+	Topics          []string            `json:"topics"`
+	Interface       string              `json:"interface"`
+	Limits          Limits              `json:"limits"`
+	Templates       map[string]Template `json:"templates"`
+	Cases           []Case              `json:"cases"`
+	Reference       []byte              `json:"reference_wasm"`
+	ReferenceSource string              `json:"reference_source"`
+	OracleSource    string              `json:"oracle_source"`
+	Oracle          []byte              `json:"oracle_wasm"`
 }
 
 func (p Package) Check() error {
-	for _, s := range []string{p.Title, p.Statement, p.Constraints, p.Provenance, p.Editorial} {
+	for _, s := range []string{p.Title, p.Statement, p.Constraints, p.Provenance, p.Editorial, p.ReferenceSource, p.OracleSource} {
 		if strings.TrimSpace(s) == "" || len(s) > 65536 {
 			return fmt.Errorf("required text is empty or too long")
 		}

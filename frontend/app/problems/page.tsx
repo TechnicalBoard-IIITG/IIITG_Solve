@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-const initialManifest = {
-  title: "", statement: "", constraints: "", provenance: "", editorial: "",
-  division: "junior", difficulty: "easy", topics: [""], interface: "stdin",
-  limits: { time_ms: 2000, memory_mib: 128, output_bytes: 4096 },
-  templates: { python: { starter: "", wrapper: "" }, cpp: { starter: "", wrapper: "" } },
-  cases: ["example", "hidden", "boundary"].map(kind => ({ kind, input: "", expected: "" })),
-};
+import ProblemFields, { initialManifest } from "./problem-fields";
 type Version = { id: string; draft_id: string; revision: number; state: string };
 async function request(path: string, csrf?: string, body?: unknown) {
   const response = await fetch("/api/v1/" + path, csrf ? {
@@ -34,7 +27,8 @@ export default function ProblemBank() {
   const [version, setVersion] = useState<Version | null>(null);
   const [draft, setDraft] = useState("");
   const [ownDrafts, setOwnDrafts] = useState<string[]>([]);
-  const [manifest, setManifest] = useState(JSON.stringify(initialManifest, null, 2));
+  const [manifest, setManifest] = useState(initialManifest);
+  const [dirty, setDirty] = useState(false);
   const [programs, setPrograms] = useState({ reference_wasm: "", oracle_wasm: "" });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,12 +52,12 @@ export default function ProblemBank() {
   async function open(id: string) {
     const item = await request("admin/versions/" + id);
     const { reference_wasm, oracle_wasm, ...fields } = item.package;
-    setManifest(JSON.stringify(fields, null, 2)); setPrograms({ reference_wasm, oracle_wasm });
+    setManifest(fields); setDirty(false); setPrograms({ reference_wasm, oracle_wasm });
     setVersion(item); setDraft(item.draft_id);
     setMessage(item.report ? item.report.message : "");
   }
   async function save() {
-    const fields = JSON.parse(manifest);
+    const fields = {...manifest,topics:manifest.topics.map(topic => topic.trim())};
     if (!fields.title || !programs.reference_wasm || !programs.oracle_wasm) throw new Error("Enter a title and attach both programs.");
     let id = draft;
     if (!id) { id = (await request("admin/drafts", csrf, { statement: fields.title })).id; setDraft(id); setOwnDrafts(ids => [...ids, id]); }
@@ -83,22 +77,22 @@ export default function ProblemBank() {
         void work(async () => {
           const statement=id ? (await request("admin/drafts/"+id)).statement : "";
           setVersion(null); setDraft(id); setPrograms({reference_wasm:"",oracle_wasm:""});
-          setManifest(JSON.stringify({...initialManifest,statement},null,2));
+          setManifest({...initialManifest,statement}); setDirty(false);
         });
       }}><option value="">New problem</option>{ownDrafts.map(id => <option key={id}>{id}</option>)}</select></label></p>}
       <label>Saved versions <select value={version?.id ?? ""} onChange={e => {
         const id = e.target.value;
         if (id) void work(() => open(id));
-        else { setVersion(null); setDraft(""); setManifest(JSON.stringify(initialManifest,null,2)); setPrograms({ reference_wasm:"", oracle_wasm:"" }); setMessage(""); }
+        else { setVersion(null); setDraft(""); setManifest(initialManifest); setDirty(false); setPrograms({ reference_wasm:"", oracle_wasm:"" }); setMessage(""); }
       }}><option value="">Select a version or start a problem</option>
         {versions.map(v => <option key={v.id} value={v.id}>{v.draft_id.slice(0,8)} · revision {v.revision} · {v.state}</option>)}
       </select></label>
-      <p><label>Problem manifest (JSON)<br/><textarea rows={23} style={{width:"100%",fontFamily:"monospace"}} value={manifest}
-        readOnly={!setter} onChange={e => setManifest(e.target.value)}/></label></p>
+      {(setter || version) && <ProblemFields value={manifest} readOnly={!setter || (!!version && !ownDrafts.includes(draft))}
+        onChange={next => {setManifest(next);setDirty(true);}}/>}
       {setter && (!version || ownDrafts.includes(draft)) && <>
         {(["reference_wasm","oracle_wasm"] as const).map(key => <p key={key}><label>{key === "reference_wasm" ? "Reference solution" : "Brute-force oracle"} (WASI .wasm)
           <input type="file" accept=".wasm" onChange={e => { const file=e.target.files?.[0]; if(file) void work(async () => {
-            const encoded = await encodeFile(file); setPrograms(current => ({...current,[key]:encoded}));
+            const encoded = await encodeFile(file); setDirty(true); setPrograms(current => ({...current,[key]:encoded}));
           }); }}/></label></p>)}
         <button onClick={() => void work(save)}>Save immutable revision</button>
       </>}
@@ -109,7 +103,7 @@ export default function ProblemBank() {
         const link=document.createElement("a"); link.href=url; link.download="problem-revision-"+version.revision+".json"; link.click();
         setTimeout(() => URL.revokeObjectURL(url),1000);
       })}>Download saved package for review</button>}
-      {version?.state === "draft" && <button onClick={() => void work(() => act("validate"))}>Validate saved revision</button>}
+      {version?.state === "draft" && <button disabled={dirty} onClick={() => void work(() => act("validate"))}>Validate saved revision</button>}
       {reviewer && version?.state === "validated" && !ownDrafts.includes(draft) && <button onClick={() => void work(() => act("approve"))}>Approve saved revision for scheduling</button>}
     </fieldset>}
     <p role="status">{message}</p>

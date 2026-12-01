@@ -47,6 +47,8 @@ jobs:
         run: python3 tests/eligibility.py
       - name: Verify staff permissions and independent approvals
         run: python3 tests/access.py
+      - name: Validate and publish private problem versions
+        run: python3 tests/problem_bank.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

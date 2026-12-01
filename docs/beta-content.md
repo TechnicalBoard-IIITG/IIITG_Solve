@@ -29,4 +29,6 @@ Prepare 14 daily assignments, eight Sunday contest assignments and four proposed
 
 The problem coordinator confirms availability and records the named pair, slot, version and status in the private setter tracker. Check independence for each assignment and record advance access for affected events. Keep unreleased statements, tests, solutions and the final mapping of problems to events in the private bank.
 
+Setters can now prepare and validate these assignments in the staff problem bank. Record the approved revision ID against its slot after independent review. The synthetic test fixture is separate from the opening-week inventory. See the [setter workflow](development.md#prepare-and-approve-a-problem).
+
 For each slot, the setter supplies provenance, statement, examples, constraints, reference solution, language wrappers where needed, hidden boundary cases and an editorial. The reviewer checks correctness against an independent solution or brute-force oracle, validates limits and difficulty, and signs off on the exact version. Track each slot from unassigned through drafting, validation, independent review and approval. A reserve must meet the same standard and fit the slot it replaces.

@@ -62,6 +62,8 @@ Migrations 000001–000004 implement divisions, verified email identities, OTP c
 Store schedule versions and exact event deadlines, never derive an old deadline from current configuration. Cancelling a published event preserves its row and records reversals. Scheduling uses advisory locks plus unique indexes. Event/problem rows may be reserved ahead of release; candidate selection excludes exposed versions and relevant reservations in one transaction. Allow explicit approved reuse only under published policy; use problem ID (not version ID) when checking prior exposure.
 
 ## 5. Private problem bank
+Migration 000009 uses the existing draft ID as the stable problem identity. Each revision stores its metadata, number and package digest in PostgreSQL. The immutable object holds the statement, templates, wrappers, limits, cases, reference and oracle sources and binaries, and editorial. A passing validation and a distinct reviewer are database prerequisites for approval. The scheduler's `approved_problem_pool` view returns the highest approved revision per draft. API grants permit inserts and reads. Corrections create a new revision.
+
 | Table | Columns and constraints |
 |---|---|
 | problems | id PK, slug UNIQUE, author_id FK, origin/provenance, retired_at |
