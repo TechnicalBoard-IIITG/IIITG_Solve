@@ -38,6 +38,20 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/submission-sources/{id}", func(r *http.Request, t []byte) (any, error) { return s.source(r.Context(), t, chi.URLParam(r, "id")) })
+	route("POST", "/admin/drafts", func(r *http.Request, t []byte) (any, error) {
+		var in struct{ Statement string }
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.createDraft(r.Context(), t, in.Statement)
+	})
+	route("GET", "/admin/drafts/{id}", func(r *http.Request, t []byte) (any, error) {
+		return s.draft(r.Context(), t, chi.URLParam(r, "id"), false)
+	})
+	route("POST", "/admin/drafts/{id}/review", func(r *http.Request, t []byte) (any, error) {
+		return s.draft(r.Context(), t, chi.URLParam(r, "id"), true)
+	})
 }
 func decode(r *http.Request, v any) error {
 	typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
