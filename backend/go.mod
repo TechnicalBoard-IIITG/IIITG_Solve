@@ -7,6 +7,7 @@ require github.com/go-chi/chi/v5 v5.5.0
 require (
 	github.com/lib/pq v1.12.3
 	github.com/minio/minio-go/v7 v7.4.1
+	github.com/tetratelabs/wazero v1.12.0
 )
 
 require (

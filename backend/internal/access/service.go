@@ -17,8 +17,9 @@ var (
 )
 
 type Service struct {
-	DB    *sql.DB
-	Store *problems.Store
+	ValidatorURL string
+	DB           *sql.DB
+	Store        *problems.Store
 }
 type actor struct{ id, requestID string }
 type operation func(context.Context, *sql.Tx, actor) (any, error)

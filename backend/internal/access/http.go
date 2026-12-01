@@ -45,6 +45,9 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
 	route("GET", "/admin/versions", func(r *http.Request, t []byte) (any, error) { return s.versions(r.Context(), t) })
+	route("POST", "/admin/versions/{id}/validate", func(r *http.Request, t []byte) (any, error) {
+		return s.validateVersion(r.Context(), t, chi.URLParam(r, "id"))
+	})
 	route("GET", "/admin/versions/{id}", func(r *http.Request, t []byte) (any, error) { return s.version(r.Context(), t, chi.URLParam(r, "id")) })
 	route("POST", "/admin/drafts/{id}/versions", func(r *http.Request, t []byte) (any, error) {
 		var p problems.Package
@@ -110,6 +113,8 @@ func respond(w http.ResponseWriter, result any, err error) {
 	if err != nil {
 		status := http.StatusInternalServerError
 		switch {
+		case errors.Is(err, validatorUnavailable):
+			status = 503
 		case errors.Is(err, unavailable):
 			status = 401
 		case errors.Is(err, forbidden):

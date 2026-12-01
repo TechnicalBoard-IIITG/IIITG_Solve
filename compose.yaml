@@ -23,6 +23,8 @@ services:
       S3_LOCAL_HTTP: "true"
       S3_ACCESS_KEY: development
       S3_SECRET_KEY: development-only
+      VALIDATOR_URL: http://validator:8080/validate
+    networks: [default, validation]
       AUTH_LOCAL_MAIL: "true"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
@@ -34,6 +36,15 @@ services:
   worker:
     <<: *backend
     command: ["worker"]
+  validator:
+    <<: *backend
+    command: ["validator"]
+    networks: [validation]
+    mem_limit: 512m
+    cpus: 1
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
   roster:
     <<: *backend
     profiles: ["operator"]
@@ -93,3 +104,7 @@ services:
 volumes:
   postgres-data:
   object-data:
+
+networks:
+  validation:
+    internal: true

@@ -41,6 +41,7 @@ func codeDigest(browser, code string) []byte {
 }
 
 type Service struct {
+	ValidatorURL  string
 	Store         *problems.Store
 	DB            *sql.DB
 	Deliver       func(context.Context, string, string) error
