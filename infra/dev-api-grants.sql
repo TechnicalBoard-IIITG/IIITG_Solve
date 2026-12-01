@@ -13,4 +13,7 @@ GRANT UPDATE(verified_at) ON users, student_roster TO iiitgsolve_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON otp_challenges TO iiitgsolve_api;
 GRANT DELETE, UPDATE(expires_at) ON sessions TO iiitgsolve_api;
 GRANT SELECT, INSERT ON audit_logs TO iiitgsolve_api;
+GRANT SELECT, INSERT, UPDATE(state,reviewer_id) ON role_changes TO iiitgsolve_api;
+GRANT INSERT, DELETE ON user_roles TO iiitgsolve_api;
+GRANT SELECT ON draft_conflicts TO iiitgsolve_api;
 COMMIT;

@@ -39,6 +39,24 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/admin/role-changes", func(r *http.Request, t []byte) (any, error) { return s.pending(r.Context(), t) })
+	route("POST", "/admin/role-changes", func(r *http.Request, t []byte) (any, error) {
+		var p proposal
+		if err := decode(r, &p); err != nil {
+			return nil, err
+		}
+		return s.propose(r.Context(), t, p)
+	})
+	route("POST", "/admin/role-changes/{id}/decision", func(r *http.Request, t []byte) (any, error) {
+		var p struct{ Decision string }
+		if err := decode(r, &p); err != nil {
+			return nil, err
+		}
+		return s.decide(r.Context(), t, chi.URLParam(r, "id"), p.Decision)
+	})
+	route("GET", "/admin/drafts/{id}/conflicts", func(r *http.Request, t []byte) (any, error) {
+		return s.conflicts(r.Context(), t, chi.URLParam(r, "id"))
+	})
 	route("GET", "/admin/audit", func(r *http.Request, t []byte) (any, error) {
 		var before int64
 		if v := r.URL.Query().Get("before"); v != "" {
