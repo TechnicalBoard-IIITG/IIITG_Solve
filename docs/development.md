@@ -41,7 +41,15 @@ Only an authorised operator with database access should import real records. The
 
 Keep project Markdown in `docs/`. Update the overview, roadmap and affected design or setup notes in the same change as the feature they describe.
 
-## Staff access
+## Student workspace and mock runs
+
+Open an active daily problem from a rostered student's account page. The workspace displays the pinned revision’s statement, constraints, examples, limits and starter code. Switch between Python and C++ or choose the plain-text editor. Each language has its own draft in the current tab, scoped to the account and event. When browser storage is disabled, drafts are kept in memory.
+
+`GET /api/v1/events/{id}/problem` checks the event window and division before reading its private package. The response includes only student-visible fields. `POST /api/v1/runs` requires a session, CSRF header, event ID, language, source and either a zero-based example index or a custom input string. The server resolves indices against visible examples. Source and input are each limited to 64 KiB. The internal mock judge acknowledges the language and input length. These runs do not execute code, create ranked submissions or change scores.
+
+The student integration checks run with `python tests/problem_bank.py` on a disposable stack. They use a real approved package and cover response fields, sample selection, custom input, closed windows and both divisions.
+
+## Staff access and approvals
 
 The API connects as `iiitgsolve_api`. Migrations, API grant provisioning and the roster operator run separately. The API login can append audit records and cannot update, delete or truncate them. The database owner remains a privileged operator.
 

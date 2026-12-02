@@ -28,6 +28,7 @@ func main() {
 	}
 	service := auth.Service{DB: db, Store: store, Deliver: auth.Mailer(os.Getenv("SMTP_ADDRESS"), local), SecureCookies: !local}
 	service.ValidatorURL = os.Getenv("VALIDATOR_URL")
+	service.MockRunURL = os.Getenv("MOCK_RUN_URL")
 	service.Register(router)
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

@@ -35,6 +35,9 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 				return
 			}
 			limit := int64(4096)
+			if method == "POST" && path == "/runs" {
+				limit = 1 << 20
+			}
 			if method == "POST" && path == "/admin/drafts/{id}/versions" {
 				limit = problems.MaxPackage
 			}
@@ -44,6 +47,13 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("POST", "/runs", func(r *http.Request, t []byte) (any, error) {
+		var in runInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.runCode(r.Context(), t, in)
+	})
 	route("GET", "/events/{id}/problem", func(r *http.Request, t []byte) (any, error) {
 		return s.releasedProblem(r.Context(), t, chi.URLParam(r, "id"))
 	})
@@ -130,7 +140,7 @@ func respond(w http.ResponseWriter, result any, err error) {
 	if err != nil {
 		status := http.StatusInternalServerError
 		switch {
-		case errors.Is(err, validatorUnavailable):
+		case errors.Is(err, validatorUnavailable), errors.Is(err, judgeUnavailable):
 			status = 503
 		case errors.Is(err, unavailable):
 			status = 401

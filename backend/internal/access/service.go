@@ -17,6 +17,7 @@ var (
 )
 
 type Service struct {
+	MockRunURL   string
 	ValidatorURL string
 	DB           *sql.DB
 	Store        *problems.Store

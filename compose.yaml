@@ -24,6 +24,7 @@ services:
       S3_ACCESS_KEY: development
       S3_SECRET_KEY: development-only
       VALIDATOR_URL: http://validator:8080/validate
+      MOCK_RUN_URL: http://mockjudge:8080/runs
       AUTH_LOCAL_MAIL: "true"
     networks: [default, validation]
     healthcheck:

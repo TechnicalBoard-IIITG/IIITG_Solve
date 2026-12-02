@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from access import Account, refused
+from student_workspace import check_workspace
 from eligibility import PREFIX, api, sql
 
 
@@ -86,6 +87,7 @@ def check():
     assert sql(pool) == good["id"] and reviewer.get(path)["package"] == package
     assert sql(f"SELECT count(*) FROM draft_conflicts WHERE draft_id='{draft}' AND user_id='{reviewer.id}'") == "1"
     print("Passed private package, differential validation, approval and immutability checks")
+    check_workspace(student, good["id"], package)
 
 
 if __name__ == "__main__":

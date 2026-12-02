@@ -4,6 +4,6 @@ IIITGSolve is a programming competition website in development for IIIT Guwahati
 
 Students will earn points for accepted solutions and follow monthly standings in their division. After an event closes, they will be able to revisit its problems for practice. The closed beta is planned without cash prizes.
 
-The development site supports email-code sign-in for rostered students and shows the title of their division’s daily problem when it is open. The scheduler draws from independently approved problems, using midnight Kolkata time for the beta’s daily release. Coordinators can resolve shortages with an approved reserve or cancel the empty slot. College approval for live sign-in and the competition launch is pending.
+Rostered students can sign in, open their division’s daily problem, read examples and draft a Python or C++ solution. The workspace includes a code editor and a plain-text alternative. Sample and custom runs currently use a development judge that acknowledges input and awards zero points. Daily releases use Kolkata time and independently approved problems. College approval for live sign-in and the competition launch is pending.
 
 Read the [draft beta rules](beta-rules.md) for eligibility, scoring and appeals. Contributors can find setup instructions in the [developer guide](development.md) and implementation progress in the [roadmap](roadmap.md).

@@ -3,16 +3,25 @@
 import { use, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import CodeEditor from "./editor";
+import Runs from "./runs";
 import styles from "./workspace.module.css";
 
 type Problem = {event_id:string; title:string; statement:string; constraints:string; division:string; closes_at:string;
   limits:{time_ms:number;memory_mib:number;output_bytes:number}; examples:{input:string;expected:string}[]; starters:Record<string,string>};
 
-function Workspace({problem}:{problem:Problem}) {
+function Workspace({problem,account}:{problem:Problem;account:string}) {
   const [language,setLanguage]=useState("python");
   const [plain,setPlain]=useState(false);
-  const [sources,setSources]=useState(problem.starters);
-  const change=(code:string)=>setSources(prev=>({...prev,[language]:code}));
+  const draftKey="iiitgsolve:draft:"+account+":"+problem.event_id+":";
+  const [sources,setSources]=useState(()=>{
+    const drafts={...problem.starters};
+    try { for(const lang of Object.keys(drafts)) drafts[lang]=sessionStorage.getItem(draftKey+lang)??drafts[lang]; } catch { /* Storage can be disabled. */ }
+    return drafts;
+  });
+  const change=(code:string)=>{
+    setSources(prev=>({...prev,[language]:code}));
+    try{sessionStorage.setItem(draftKey+language,code);}catch{ /* Keep the in-memory draft. */ }
+  };
   return <>
     <h1>{problem.title}</h1>
     <p>{problem.division} division · Closes {new Date(problem.closes_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</p>
@@ -26,6 +35,7 @@ function Workspace({problem}:{problem:Problem}) {
       <p><label><input type="checkbox" checked={plain} onChange={e=>setPlain(e.target.checked)}/> Use plain-text editor</label></p>
       {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onChange={e=>change(e.target.value)}/></label> :
         <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onError={()=>setPlain(true)}/>}
+      <Runs event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
     </section></div>
   </>;
 }
@@ -33,6 +43,7 @@ function Workspace({problem}:{problem:Problem}) {
 export default function Page({params}:{params:Promise<{id:string}>}){
   const {id}=use(params);
   const [problem,setProblem]=useState<Problem|null>(null);
+  const [account,setAccount]=useState("");
   const [message,setMessage]=useState("Loading problem…");
   useEffect(()=>{
     const controller=new AbortController();
@@ -40,9 +51,13 @@ export default function Page({params}:{params:Promise<{id:string}>}){
     (async()=>{
       const res=await fetch("/api/v1/events/"+encodeURIComponent(id)+"/problem",{cache:"no-store",signal:controller.signal});
       if(!res.ok)throw new Error(res.status===401?"Sign in to open this problem.":res.status===404?"This problem is unavailable for your division or the event has closed.":"Could not load the problem.");
-      const data=await res.json();if(!controller.signal.aborted)setProblem(data);
+      const data=await res.json();
+      const me=await fetch("/api/v1/me/access",{cache:"no-store",signal:controller.signal});
+      if(!me.ok)throw new Error("Please sign in again.");
+      const access=await me.json();
+      if(!controller.signal.aborted){setAccount(access.id);setProblem(data);}
     })().catch(err=>{if(!controller.signal.aborted)setMessage(err.message);});
     return ()=>controller.abort();
   },[id]);
-  return <main><a href="/">Student account</a>{problem?.event_id===id?<Workspace key={id} problem={problem}/>:<p role="status">{message}</p>}</main>;
+  return <main><a href="/">Student account</a>{problem?.event_id===id?<Workspace key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
 }
