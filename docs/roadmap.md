@@ -1,6 +1,6 @@
 # IIITGSolve — 20-Step Engineering Roadmap
 
-Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. Steps 2–5 deliver the development stack, student eligibility, audited staff permissions and a private bank of independently validated and approved problem versions. Step 6 assigns problems from the approved pool to daily events. Institutional approvals and staffing are pending.
+Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. Steps 2–6 deliver the development stack, student eligibility, audited staff permissions, the private problem bank and daily scheduling for both divisions. Step 7 adds the student problem page, accessible editor and sample or custom runs. Institutional approvals and staffing are pending.
 
 ## Implementation sequence
 

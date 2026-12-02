@@ -12,7 +12,15 @@ Open the student shell at http://localhost:3000. The Go API serves liveness at h
 
 Compose applies numbered SQL migrations before starting the API. Inspect migration output with `docker compose logs migrate`. Reapply pending migrations with `docker compose run --rm migrate`. PostgreSQL and the internal S3 development fixture use named volumes. Stop the stack with `docker compose down` to retain their data.
 
-The worker and scheduler are process skeletons. The internal mock judge returns a fixed verdict without running code. The S3 fixture uses bucket `iiitgsolve-private` on the Compose network and emulates storage for local tests. The local credentials and fixtures are for development.
+The scheduler plans and releases daily events. The worker remains a process skeleton. The internal mock judge returns a fixed verdict without running code. The S3 fixture uses bucket `iiitgsolve-private` on the Compose network and emulates storage for local tests. The local credentials and fixtures are for development.
+
+## Operate the daily schedule
+
+The scheduler polls every 15 seconds using PostgreSQL time. It plans today and tomorrow for junior and senior, commits the assignments, then publishes due slots in a separate transaction. Each window includes its opening instant and ends just before the next deadline. The initial development policy is midnight to midnight in Asia/Kolkata and 100 points. To change a future policy, the database operator inserts a new row into `daily_policies` with an effective date before that slot is first planned. Existing events keep their original policy ID and UTC deadlines.
+
+Sign in as a coordinator and select **Manage daily schedule**. Set aside an unassigned approved revision as emergency inventory before it is drawn. A pool shortage appears on the board for the affected date and division. Replenishing the regular pool allows the next tick to select automatically. While the regular pool is empty, use a matching approved reserve or explicitly cancel the empty slot. Refresh the board to see the result. A reserved future title stays private until release. After downtime, elapsed unpublished events are marked missed and generate coordinator alerts.
+
+The coordinator API is `GET /api/v1/admin/potd`, `POST /api/v1/admin/potd/reserves/{version_id}` and `POST /api/v1/admin/potd/{event_id}/resolve`. The last endpoint accepts an action of `reserve` with a version ID in `version_id`, or `cancel`. The account page reads `GET /api/v1/potd/today`. Inspect service errors with `docker compose logs scheduler`. Run `python tests/daily_schedule.py` against a fresh disposable stack with no assignments. It creates synthetic approved revisions, temporarily stops the scheduler to exercise exact boundaries, and restarts it.
 
 ## Try student sign-in locally
 

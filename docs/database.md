@@ -48,6 +48,8 @@ Migrations 000001–000004 implement divisions, verified email identities, OTP c
 | memberships | id PK, championship_id FK, user_id FK, division_id FK, eligibility_status, roster_id FK, UNIQUE(championship_id,user_id); lock division for the month |
 
 ## 4. Policies and competition schedule
+Migrations 000010–000014 implement versioned daily policies, division/date slots, weighted candidate selection, pinned assignments, emergency inventory, shortage alerts and publication transitions. An active policy or one pinned to a slot cannot be edited in place. The assignment table is unique by event and by stable problem draft, including across revisions and divisions. A dedicated scheduler login can invoke only the current-clock planning and release entry points. The broader championship and contest model below is planned.
+
 | Table | Columns and constraints |
 |---|---|
 | policy_versions | id PK, version UNIQUE, scoring_json, integrity_json, schedule_json, effective_from, approved_by FK, checksum; immutable after activation |
