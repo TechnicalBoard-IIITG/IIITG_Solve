@@ -44,6 +44,17 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/admin/potd", func(r *http.Request, t []byte) (any, error) { return s.dailyBoard(r.Context(), t) })
+	route("POST", "/admin/potd/reserves/{id}", func(r *http.Request, t []byte) (any, error) {
+		return s.designateReserve(r.Context(), t, chi.URLParam(r, "id"))
+	})
+	route("POST", "/admin/potd/{id}/resolve", func(r *http.Request, t []byte) (any, error) {
+		var in dailyResolution
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.resolveDaily(r.Context(), t, chi.URLParam(r, "id"), in)
+	})
 	route("GET", "/potd/today", func(r *http.Request, t []byte) (any, error) { return s.today(r.Context(), t) })
 	route("GET", "/admin/versions", func(r *http.Request, t []byte) (any, error) { return s.versions(r.Context(), t) })
 	route("GET", "/admin/drafts", func(r *http.Request, t []byte) (any, error) { return s.ownDrafts(r.Context(), t) })
