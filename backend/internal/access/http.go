@@ -44,6 +44,9 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/events/{id}/problem", func(r *http.Request, t []byte) (any, error) {
+		return s.releasedProblem(r.Context(), t, chi.URLParam(r, "id"))
+	})
 	route("GET", "/admin/potd", func(r *http.Request, t []byte) (any, error) { return s.dailyBoard(r.Context(), t) })
 	route("POST", "/admin/potd/reserves/{id}", func(r *http.Request, t []byte) (any, error) {
 		return s.designateReserve(r.Context(), t, chi.URLParam(r, "id"))

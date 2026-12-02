@@ -1,0 +1,5 @@
+.columns { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem; }
+.columns section { min-width:0; }
+.columns textarea { display:block; width:100%; box-sizing:border-box; font: 1rem monospace; }
+.columns pre { padding:.75rem; background:#f1f3f5; color:#17202a; overflow:auto; }
+@media(max-width:800px){ .columns {grid-template-columns:minmax(0,1fr);} }

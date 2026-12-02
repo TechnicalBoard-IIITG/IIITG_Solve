@@ -1,0 +1,29 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { editor } from "monaco-editor";
+
+type Props={language:string; initial:string; onChange:(value:string)=>void; onError:()=>void};
+export default function CodeEditor({language, initial, onChange, onError}:Props) {
+  const host=useRef<HTMLDivElement>(null);
+  const start=useRef(initial);
+  const callbacks=useRef({onChange,onError});
+  callbacks.current={onChange,onError};
+  useEffect(()=>{
+    let disposed=false;
+    let widget:editor.IStandaloneCodeEditor|undefined;
+    async function load(){
+      const monaco=await import("monaco-editor/editor/editor.api.js");
+      await Promise.all([import("monaco-editor/languages/definitions/python/register.js"),
+                         import("monaco-editor/languages/definitions/cpp/register.js")]);
+      if(disposed||!host.current)return;
+      self.MonacoEnvironment={getWorker:()=>new Worker(new URL("monaco-editor/editor/editor.worker.js",import.meta.url),{type:"module"})};
+      widget=monaco.editor.create(host.current,{value:start.current,language,automaticLayout:true,minimap:{enabled:false},
+        ariaLabel:"Solution code",tabFocusMode:true,scrollBeyondLastLine:false,fontSize:15});
+      widget.onDidChangeModelContent(()=>callbacks.current.onChange(widget!.getValue()));
+    }
+    load().catch(()=>{if(!disposed)callbacks.current.onError();});
+    return ()=>{disposed=true;widget?.dispose();};
+  },[language]);
+  return <div ref={host} style={{height:"22rem",border:"1px solid #aeb7bf"}}/>;
+}

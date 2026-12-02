@@ -8,7 +8,7 @@ export default function SignIn() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mayOpenBank, setMayOpenBank] = useState(false);
   const [maySchedule,setMaySchedule]=useState(false);
-  const [daily,setDaily]=useState("");
+  const [daily,setDaily]=useState<{event_id:string;title:string}|null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -27,7 +27,7 @@ export default function SignIn() {
     } else {setMayOpenBank(false);setMaySchedule(false);}
     const today=await fetch("/api/v1/potd/today",{cache:"no-store"});
     const event=today.ok ? await today.json() : null;
-    setDaily(event?.state==="open" ? event.title : "");
+    setDaily(event?.state==="open" ? event : null);
   }, []);
   useEffect(() => { refresh().catch(() => setMessage("Account details are unavailable.")); }, [refresh]);
 
@@ -66,7 +66,7 @@ export default function SignIn() {
     </form>
     {profile && mayOpenBank && <p><a href="/problems">Open private problem bank</a></p>}
     {profile && maySchedule && <p><a href="/daily-schedule">Manage daily schedule</a></p>}
-    {profile && daily && <p>Today’s problem · {daily}</p>}
+    {profile && daily && <p>Today’s problem · <a href={"/daily/"+daily.event_id}>{daily.title}</a></p>}
     <p role="status">{message}</p>
   </section>;
 }
