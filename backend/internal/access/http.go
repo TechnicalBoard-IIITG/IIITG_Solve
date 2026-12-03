@@ -53,6 +53,9 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("GET", "/submissions/{id}", func(r *http.Request, t []byte) (any, error) {
+		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))
+	})
 	route("POST", "/submissions", func(r *http.Request, t []byte) (any, error) {
 		var in submissionInput
 		if err := decode(r, &in); err != nil {

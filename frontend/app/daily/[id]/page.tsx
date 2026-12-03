@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import CodeEditor from "./editor";
+import Submission from "./submission";
 import Runs from "./runs";
 import styles from "./workspace.module.css";
 
@@ -36,6 +37,7 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
       {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onChange={e=>change(e.target.value)}/></label> :
         <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onError={()=>setPlain(true)}/>}
       <Runs event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
+      <Submission event={problem.event_id} account={account} language={language} source={sources[language]}/>
     </section></div>
   </>;
 }

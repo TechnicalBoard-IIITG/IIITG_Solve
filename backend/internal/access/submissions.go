@@ -37,3 +37,14 @@ func admission(ctx context.Context, tx *sql.Tx, owner, event string, received ti
 	}
 	return version, err
 }
+
+func (s Service) submissionStatus(ctx context.Context, token []byte, id string) (any, error) {
+	return s.run(ctx, token, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
+		var r receipt
+		err := tx.QueryRowContext(ctx, `SELECT id,event_id,version_id,received_at,state FROM submissions WHERE id=$1 AND owner_id=$2`, id, a.id).Scan(&r.ID, &r.EventID, &r.VersionID, &r.ReceivedAt, &r.State)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, missing
+		}
+		return r, err
+	})
+}
