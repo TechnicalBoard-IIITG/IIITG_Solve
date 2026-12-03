@@ -28,4 +28,6 @@ GRANT SELECT ON daily_events,daily_policies,daily_assignments,daily_alerts,daily
 GRANT INSERT ON daily_assignments,daily_reserves TO iiitgsolve_api;
 GRANT UPDATE(state) ON daily_events TO iiitgsolve_api;
 GRANT UPDATE(resolved_at) ON daily_alerts TO iiitgsolve_api;
+GRANT SELECT, INSERT ON submissions TO iiitgsolve_api;
+GRANT INSERT ON submission_sources, submission_outbox TO iiitgsolve_api;
 COMMIT;

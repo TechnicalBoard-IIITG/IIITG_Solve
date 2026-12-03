@@ -35,7 +35,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 				return
 			}
 			limit := int64(4096)
-			if method == "POST" && path == "/runs" {
+			if method == "POST" && (path == "/runs" || path == "/submissions") {
 				limit = 1 << 20
 			}
 			if method == "POST" && path == "/admin/drafts/{id}/versions" {
@@ -43,10 +43,23 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			result, err := action(r, session)
+			if method == "POST" && path == "/submissions" && err == nil {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusAccepted)
+				json.NewEncoder(w).Encode(result)
+				return
+			}
 			respond(w, result, err)
 		})
 	}
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
+	route("POST", "/submissions", func(r *http.Request, t []byte) (any, error) {
+		var in submissionInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.submit(r.Context(), t, r.Header.Get("Idempotency-Key"), in)
+	})
 	route("POST", "/runs", func(r *http.Request, t []byte) (any, error) {
 		var in runInput
 		if err := decode(r, &in); err != nil {
