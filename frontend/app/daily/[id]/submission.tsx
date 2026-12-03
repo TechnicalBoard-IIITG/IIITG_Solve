@@ -51,10 +51,28 @@ export default function Submission({ event, account, language, source }: {
     }
   }
 
+  async function refresh() {
+    if (!receipt) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/v1/submissions/" + receipt.id, {cache: "no-store"});
+      if (!res.ok) throw new Error();
+      setReceipt(await res.json());
+      setMessage("");
+    } catch { setMessage("Could not refresh the verdict."); }
+    finally { setBusy(false); }
+  }
+
+  const labels: Record<string, string> = {
+    queued: "Queued for judging", AC: "Accepted", WA: "Wrong answer", CE: "Compilation error",
+    RE: "Runtime error", TLE: "Time limit exceeded", MLE: "Memory limit exceeded",
+    OLE: "Output limit exceeded", IE: "Judge error"
+  };
   return <section><h3>Ranked submission</h3>
     <button disabled={busy || !source.trim()} onClick={submit}>Submit for ranking</button>
     <div aria-live="polite">{message}
-      {receipt && <p>Receipt <a href={"/api/v1/submissions/" + receipt.id}>{receipt.id}</a> · {receipt.state} · Received {new Date(receipt.received_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>}
+      {receipt && <p>Receipt <a href={"/api/v1/submissions/" + receipt.id}>{receipt.id}</a> · {labels[receipt.state] ?? receipt.state} · Received {new Date(receipt.received_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>}
     </div>
+    {receipt?.state === "queued" && <button disabled={busy} onClick={refresh}>Refresh verdict</button>}
   </section>;
 }
