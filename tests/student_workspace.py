@@ -2,6 +2,7 @@
 import json
 import uuid
 
+from ranked_intake import check_ranked
 from eligibility import PREFIX, api, browser, challenge, roster, sql
 
 
@@ -47,8 +48,8 @@ def check_workspace(student, approved, package):
     student.post("runs",{**run,"language":"other"},400)
     student.post("runs",{**run,"input":"x"},400)
     student.post("runs",{**run,"source":"x"*65537},400)
+    check_ranked(student, senior, csrf, event, version)
     # A delayed scheduler transition cannot extend the student's access.
-    sql(f"UPDATE daily_events SET opens_at=now()-interval '2 hours',closes_at=now()-interval '1 hour' WHERE id='{event}'")
     api(student.client,path,404)
     student.post("runs",custom,404)
     print("Passed student visibility and zero-point sample/custom run checks")

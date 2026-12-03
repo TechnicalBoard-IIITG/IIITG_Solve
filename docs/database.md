@@ -84,6 +84,8 @@ Migration 000009 uses the existing draft ID as the stable problem identity. Each
 Published versions, tests and wrappers cannot mutate in place. For correction create new version, record explicit event revision and rejudge; preserve original version referenced by each evaluation. Require independent approval and successful validation before publication. Keep hidden test paths and signed access restricted to judge/setter roles.
 
 ## 6. Submission and judge schema
+
+Migration 000015 implements daily ranked intake. Each submission references the authenticated owner?s source and monthly membership, and the exact event/version assignment. One transaction creates the source, receipt and unique submission_outbox row. The database transaction start time determines eligibility within the half-open event window. The API can insert receipts and queue entries. Evaluation and leasing fields below are planned.
 | Table | Columns and constraints |
 |---|---|
 | submissions | id PK, participant_id FK, event_problem_id FK, submitted_version_id FK, language, source_code (bounded), source_sha256, received_at, idempotency_key, request_digest, replay_session_id nullable FK, replay_last_seq nullable, state, active_evaluation_id nullable FK; UNIQUE(participant_id,idempotency_key) |

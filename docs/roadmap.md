@@ -1,6 +1,6 @@
 # IIITGSolve — 20-Step Engineering Roadmap
 
-Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. Steps 2–7 deliver the development stack, student eligibility, audited staff permissions, the private problem bank, daily scheduling and the student workspace with zero-point mock runs. Step 8 adds durable ranked submission intake. Institutional approvals and staffing are pending.
+Based on the [requirements](requirements.md), [system architecture](architecture.md) and [database design](database.md). The beta rules and content inventory are drafted. Steps 2–7 deliver the development stack, student eligibility, audited staff permissions, the private problem bank, daily scheduling and the student workspace with zero-point mock runs. Step 8 delivers ranked submission intake with private receipts and a durable queue. Step 9 connects that queue to isolated judging. Institutional approvals and staffing are pending.
 
 ## Implementation sequence
 

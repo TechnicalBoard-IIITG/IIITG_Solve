@@ -49,6 +49,12 @@ Open an active daily problem from a rostered student's account page. The workspa
 
 The student integration checks run with `python tests/problem_bank.py` on a disposable stack. They use a real approved package and cover response fields, sample selection, custom input, closed windows and both divisions.
 
+## Ranked submissions
+
+Use **Submit for ranking** in the daily workspace. `POST /api/v1/submissions` requires the session cookie, CSRF token and a UUID in the `Idempotency-Key` header. Send a JSON object with `event_id`, `language` (python or cpp) and `source` (up to 64 KiB). A 202 response contains the receipt ID, event, pinned version, database receipt time and queued state. After an uncertain response, retry the same payload and key, including after close. Changing the payload under an accepted key returns 409. A new attempt requires a fresh key and an open event.
+
+The owner can read the receipt at `GET /api/v1/submissions/{id}` and the source at `GET /api/v1/submission-sources/{id}`. The Step 8 worker leaves ranked entries queued. On a disposable stack, `python tests/problem_bank.py` exercises rollback, simultaneous requests, ownership and recovery across a worker restart.
+
 ## Staff access and approvals
 
 The API connects as `iiitgsolve_api`. Migrations, API grant provisioning and the roster operator run separately. The API login can append audit records and cannot update, delete or truncate them. The database owner remains a privileged operator.
