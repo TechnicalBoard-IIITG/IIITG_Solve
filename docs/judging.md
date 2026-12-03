@@ -1,0 +1,7 @@
+# Ranked judging on staging
+
+Provision a separate Linux VM for the judge. Judge0 uses privileged containers for its sandbox. The VM must have no application database, object store or cloud credentials. Deny outbound connections at the host/network firewall, including instance metadata and application networks. Allow ingress only from the application worker through a private TLS reverse proxy to loopback port 2358. The proxy and its certificate are supplied by the staging operator.
+
+Use the dedicated manifest in [infra/judge](../infra/judge/compose.yaml) on that VM. Copy [judge.conf.example](../infra/judge/judge.conf.example) outside the checkout, set private random values for the three blank passwords/token, and restrict read access to the deployment and container service accounts. Export its absolute path as `JUDGE_CONFIG` and export matching `JUDGE_DB_PASSWORD` and `JUDGE_REDIS_PASSWORD`. Review the release and current security advisories before provisioning. Run `docker compose -f infra/judge/compose.yaml up -d` on the isolated host.
+
+Confirm the worker can reach the authenticated private endpoint and that other hosts cannot. Verify the firewall from the execution network using an operator-controlled canary, with compiler and runtime traffic denied. Keep the test record with the deployment. [Judge0 release and host prerequisites](https://github.com/judge0/judge0/releases/tag/v1.13.1) · [Judge0 API](https://ce.judge0.com/).

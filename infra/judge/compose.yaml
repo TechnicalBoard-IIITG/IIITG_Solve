@@ -1,0 +1,33 @@
+name: iiitgsolve-isolated-judge
+x-executor: &executor
+  image: judge0/judge0:1.13.1
+  privileged: true
+  restart: unless-stopped
+  env_file: ${JUDGE_CONFIG:?Set the absolute path to the private judge configuration}
+  volumes:
+    - ${JUDGE_CONFIG}:/judge0.conf:ro
+  depends_on: [db, redis]
+services:
+  server:
+    <<: *executor
+    ports: ["127.0.0.1:2358:2358"]
+  workers:
+    <<: *executor
+    command: ["./scripts/workers"]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: ${JUDGE_DB_PASSWORD:?Set the judge database password}
+    volumes: [judge-data:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${JUDGE_REDIS_PASSWORD:?Set the judge Redis password}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+volumes:
+  judge-data:
+networks:
+  default:
+    internal: true
