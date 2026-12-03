@@ -30,4 +30,14 @@ GRANT UPDATE(state) ON daily_events TO iiitgsolve_api;
 GRANT UPDATE(resolved_at) ON daily_alerts TO iiitgsolve_api;
 GRANT SELECT, INSERT ON submissions TO iiitgsolve_api;
 GRANT INSERT ON submission_sources, submission_outbox TO iiitgsolve_api;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='iiitgsolve_worker') THEN
+  CREATE ROLE iiitgsolve_worker LOGIN PASSWORD 'worker-development-only';
+ END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO iiitgsolve_worker;
+GRANT SELECT,DELETE,UPDATE ON submission_outbox TO iiitgsolve_worker;
+GRANT SELECT(id,version_id,language),UPDATE(state) ON submissions TO iiitgsolve_worker;
+GRANT SELECT(id,source_code) ON submission_sources TO iiitgsolve_worker;
+GRANT SELECT(id,digest) ON problem_versions TO iiitgsolve_worker;
 COMMIT;

@@ -37,6 +37,18 @@ services:
   worker:
     <<: *backend
     command: ["worker"]
+    depends_on:
+      api-grants:
+        condition: service_completed_successfully
+    environment:
+      JUDGE0_URL: ${JUDGE0_URL:-}
+      JUDGE0_TOKEN: ${JUDGE0_TOKEN:-}
+      DATABASE_URL: postgres://iiitgsolve_worker:worker-development-only@db:5432/iiitgsolve?sslmode=disable
+      S3_ENDPOINT: storage:9090
+      S3_BUCKET: iiitgsolve-private
+      S3_LOCAL_HTTP: "true"
+      S3_ACCESS_KEY: development
+      S3_SECRET_KEY: development-only
   validator:
     <<: *backend
     command: ["validator"]
