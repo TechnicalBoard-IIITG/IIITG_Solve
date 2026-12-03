@@ -1,0 +1,12 @@
+services:
+  judge-check:
+    extends:
+      file: compose.yaml
+      service: worker
+    image: iiitgsolve-judge-check:dev
+    build:
+      context: ./backend
+      target: judge-check
+    environment:
+      TEST_JUDGE_QUEUE: "true"
+    command: ["/judge.test", "-test.v", "-test.run", "TestQueueRecovery"]

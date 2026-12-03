@@ -85,7 +85,7 @@ Published versions, tests and wrappers cannot mutate in place. For correction cr
 
 ## 6. Submission and judge schema
 
-Migration 000015 implements daily ranked intake. Each submission references the authenticated owner?s source and monthly membership, and the exact event/version assignment. One transaction creates the source, receipt and unique submission_outbox row. The database transaction start time determines eligibility within the half-open event window. The API can insert receipts and queue entries. Evaluation and leasing fields below are planned.
+Migration 000015 implements daily ranked intake. Each submission references the authenticated owner?s source and monthly membership, and the exact event/version assignment. One transaction creates the source, receipt and unique submission_outbox row. The database transaction start time determines eligibility within the half-open event window. The API can insert receipts and queue entries. Migration 000016 adds fenced leases, attempt counts, case checkpoints and remote execution tokens. The worker removes the queue entry and writes the final verdict in one transaction. Versioned rejudging and historical evaluation records below are planned.
 | Table | Columns and constraints |
 |---|---|
 | submissions | id PK, participant_id FK, event_problem_id FK, submitted_version_id FK, language, source_code (bounded), source_sha256, received_at, idempotency_key, request_digest, replay_session_id nullable FK, replay_last_seq nullable, state, active_evaluation_id nullable FK; UNIQUE(participant_id,idempotency_key) |

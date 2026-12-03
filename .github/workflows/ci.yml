@@ -51,6 +51,11 @@ jobs:
         run: python3 tests/daily_schedule.py
       - name: Validate and publish private problem versions
         run: python3 tests/problem_bank.py
+      - name: Verify ranked worker lease recovery and private case evaluation
+        run: |
+          docker compose -f compose.yaml -f tests/judge.compose.yaml build judge-check
+          docker compose -f compose.yaml -f tests/judge.compose.yaml run --rm judge-check
+          test "$(docker compose exec -T db psql -U iiitgsolve_dev -Atc 'SELECT state FROM submissions' -d iiitgsolve)" = "AC"
       - if: failure()
         run: docker compose logs --no-color
       - if: always()
