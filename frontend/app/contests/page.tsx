@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Contest = { id:string; division:string; state:string; opens_at:string; closes_at:string; policy_id:string; rules:string; registered:boolean;
- questions:{id:string;question:string;answer:string|null}[]; problems:{id:string;position:number;title:string;points:number}[] };
+ standings:{rank:number;competitor:number;mine:boolean;points:number;penalty:number}[]; questions:{id:string;question:string;answer:string|null}[]; problems:{id:string;position:number;title:string;points:number}[] };
 type Payload = {server_time:string;contests:Contest[]};
 
 export default function Contests(){
@@ -66,5 +66,8 @@ export default function Contests(){
  try{await post("contests/"+c.id+"/questions",{question:f.get("question")});form.reset();setMessage("Question sent.");}catch(err){setMessage(String(err));}}}>
  <label>Contest question <textarea name="question" required maxLength={500}/></label><button>Ask coordinator</button></form>}
  {c.questions.map(q=><div key={q.id}><strong>{q.question}</strong><p>{q.answer ?? "Awaiting clarification"}</p></div>)}
+ {c.standings.length>0 && <table><caption>Provisional contest standings</caption><thead><tr>
+ {["Rank","Competitor","Points","Penalty (min)"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+ <tbody>{c.standings.map(row=><tr key={row.competitor}><td>{row.rank}</td><th scope="row">{row.competitor}{row.mine && " (you)"}</th><td>{row.points}</td><td>{row.penalty}</td></tr>)}</tbody></table>}
  </section>)}</main>;
 }

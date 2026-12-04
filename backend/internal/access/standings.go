@@ -33,9 +33,11 @@ func (s Service) standings(ctx context.Context, token []byte) (any, error) {
 			return nil, forbidden
 		}
 		b.Division = division.String
-		rows, err := tx.QueryContext(ctx, `WITH totals AS (
- SELECT owner_id,sum(points) AS points,count(*) AS solves,0 AS contest_points,0 AS penalty
- FROM score_ledger WHERE month=($1 || '-01')::date AND division=$2 GROUP BY owner_id)
+		rows, err := tx.QueryContext(ctx, `WITH awards AS (
+ SELECT owner_id,points,0 AS contest_points,0::bigint AS penalty FROM score_ledger WHERE month=($1 || '-01')::date AND division=$2
+ UNION ALL SELECT owner_id,points,points,penalty FROM contest_solve_scores WHERE month=($1 || '-01')::date AND division=$2
+ ),totals AS (
+ SELECT owner_id,sum(points) AS points,count(*) AS solves,sum(contest_points) AS contest_points,sum(penalty) AS penalty FROM awards GROUP BY owner_id)
  SELECT rank() OVER(ORDER BY points DESC,contest_points DESC,penalty),u.competitor_number,
  u.id=$3,points,solves,contest_points,penalty FROM totals JOIN users u ON u.id=owner_id
  ORDER BY 1,u.competitor_number`, b.Month, b.Division, a.id)
