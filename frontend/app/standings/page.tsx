@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import styles from "./standings.module.css";
+
 type Entry = { rank: number; competitor: number; mine: boolean; points: number; solves: number; contest_points: number; penalty_minutes: number };
 type Board = { month: string; division: string; rows: Entry[] };
 
@@ -31,7 +33,7 @@ export default function Standings() {
     {board && <><h2>{board.division === "junior" ? "Junior" : "Senior"} division · {board.month}</h2>
       <p>Provisional standings. Students with equal points, contest points and penalty share a rank.</p>
       {board.rows.length === 0 ? <p>No scoring solves yet this month.</p> :
-        <div style={{overflowX: "auto"}}><table><caption>Students with scoring solves</caption>
+        <div className={styles.scroll}><table><caption>Students with scoring solves</caption>
           <thead><tr>{["Rank","Student","Points","Solves","Contest points","Penalty (min)"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{board.rows.map(row => <tr key={row.competitor}><td>{row.rank}</td>
             <th scope="row">Competitor {row.competitor}{row.mine && " (you)"}</th>

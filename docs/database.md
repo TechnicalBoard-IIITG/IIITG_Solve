@@ -97,6 +97,9 @@ Migration 000015 implements daily ranked intake. Each submission references the 
 Submission participant and event problem must belong to same event, verified via composite FKs or constraint triggers. Server receipt instant must be within effective event window and event open; validate in the accepting transaction using event row lock. Rejudge evaluations may complete after deadline. Active evaluation belongs to the same submission; enforce composite FK. Rejudge job generations immutable; only current requested generation may replace active result. Use bounded retry/backoff for internal errors; no wrong-attempt penalty for IE/CE. Never return hidden test input/output or private compiler wrapper to student.
 
 ## 7. Scores, standings and prizes
+
+Migrations 000017?000018 implement the daily scoring portion. A verdict transition to AC updates the earliest accepted receipt in `daily_solves` and inserts a single `score_ledger` entry for the student and event in the worker transaction. Concurrent ACs share the same unique keys. An earlier receipt judged later can replace the first-solve reference. The award retains the event?s division, scheduled month and pinned policy points. Migration 000018 also scores existing accepted submissions from open or closed events. Only the scoring function writes the ledger under the runtime grants. Standings sum the ledger and assign shared ranks before applying the display order. The broader contest, adjustment and finalization schema is planned.
+
 | Table | Columns and constraints |
 |---|---|
 | solves | id PK, participant_id FK, event_problem_id FK, first_accepted_submission_id FK nullable, awarded_points, penalty_minutes, status, revision, UNIQUE(participant_id,event_problem_id) |

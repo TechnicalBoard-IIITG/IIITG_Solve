@@ -49,6 +49,12 @@ Open an active daily problem from a rostered student's account page. The workspa
 
 The student integration checks run with `python tests/problem_bank.py` on a disposable stack. They use a real approved package and cover response fields, sample selection, custom input, closed windows and both divisions.
 
+## Division standings
+
+Signed-in students can open **Monthly division standings** from their account. `GET /api/v1/standings` returns the current Kolkata month and the student's division, with one row per scoring student. Contest points and penalty are zero until Sunday contests are implemented. Only the signed-in student's row is marked as theirs.
+
+`GET /api/v1/standings/live` and the owner-only `GET /api/v1/submissions/{id}/live` return server-sent events. Each connection begins with a complete snapshot. The server checks authorization and reads PostgreSQL every three seconds, sending changes or a heartbeat. A terminal verdict closes its stream. The board can recover from missed updates by reconnecting. On the disposable test stack, run `python tests/standings.py` after the worker recovery check described in the [judging guide](judging.md).
+
 ## Ranked submissions
 
 Use **Submit for ranking** in the daily workspace. `POST /api/v1/submissions` requires the session cookie, CSRF token and a UUID in the `Idempotency-Key` header. Send a JSON object with `event_id`, `language` (python or cpp) and `source` (up to 64 KiB). A 202 response contains the receipt ID, event, pinned version, database receipt time and queued state. After an uncertain response, retry the same payload and key, including after close. Changing the payload under an accepted key returns 409. A new attempt requires a fresh key and an open event.

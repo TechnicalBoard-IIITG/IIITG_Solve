@@ -17,9 +17,13 @@ def check_workspace(student, approved, package):
     INSERT INTO problem_approvals(version_id,author_id,reviewer_id)
       SELECT '{version}',author_id,reviewer_id FROM problem_approvals WHERE version_id='{approved}';
     INSERT INTO daily_events(id,division,local_date,policy_id,opens_at,closes_at)
-      SELECT '{event}','junior',GREATEST(DATE '2100-01-01',max(local_date)+1),
+      SELECT '{event}','junior',fixture.day::date,
       (SELECT id FROM daily_policies WHERE division='junior' ORDER BY effective_date LIMIT 1),
-      now()+interval '1 hour',now()+interval '2 hours' FROM daily_events;
+      now()+interval '1 hour',now()+interval '2 hours'
+      FROM generate_series(date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata'),
+        date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata')+interval '1 month - 1 day',interval '1 day') fixture(day)
+      WHERE NOT EXISTS(SELECT FROM daily_events WHERE division='junior' AND local_date=fixture.day::date)
+      ORDER BY fixture.day DESC LIMIT 1;
     INSERT INTO daily_assignments(event_id,division,draft_id,version_id,method,algorithm,candidate_count)
       VALUES('{event}','junior','{draft}','{version}','weighted_random','fixture',1);
     COMMIT;""")

@@ -1,0 +1,25 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll caption {
+  text-align: left;
+  padding-block: 0.75rem;
+}
+
+.scroll th,
+.scroll td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #bcc4cb;
+  text-align: right;
+}
+
+.scroll th:nth-child(2) {
+  text-align: left;
+  white-space: nowrap;
+}
