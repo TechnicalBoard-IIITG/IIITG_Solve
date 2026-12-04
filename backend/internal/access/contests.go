@@ -16,7 +16,9 @@ func (s Service) contestList(ctx context.Context, t []byte) (any, error) {
  CASE WHEN now()<opens_at THEN 'upcoming' WHEN now()<closes_at THEN 'open' ELSE 'closed' END AS state,
  coalesce((SELECT json_agg(json_build_object('id',s.id,'position',s.position,'title',v.title,'points',s.points) ORDER BY s.position)
  FROM contest_slots s JOIN problem_versions v ON v.id=s.version_id WHERE s.contest_id=c.id
- AND r.owner_id IS NOT NULL AND now()>=opens_at AND now()<closes_at),'[]') AS problems
+ AND r.owner_id IS NOT NULL AND now()>=opens_at AND now()<closes_at),'[]') AS problems,
+ coalesce((SELECT json_agg(json_build_object('id',q.id,'question',q.question,'answer',q.answer) ORDER BY q.created_at)
+ FROM contest_questions q WHERE q.contest_id=c.id AND r.owner_id IS NOT NULL AND (q.answer IS NOT NULL OR q.owner_id=$1)),'[]') AS questions
  FROM contests c JOIN contest_policies p ON p.id=c.policy_id
  LEFT JOIN contest_registrations r ON r.contest_id=c.id AND r.owner_id=$1
  WHERE c.closes_at>now()-interval '7 days' AND c.division=monthly_division($1,c.opens_at))q`, a.id).Scan(&data)

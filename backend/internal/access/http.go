@@ -52,6 +52,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			respond(w, result, err)
 		})
 	}
+	s.questionRoutes(route)
 	boardSnapshot := func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) }
 	receiptSnapshot := func(r *http.Request, t []byte) (any, error) {
 		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))
