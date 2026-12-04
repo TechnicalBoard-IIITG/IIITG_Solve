@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"iiitgsolve/backend/internal/problems"
 	"time"
 )
@@ -31,13 +30,8 @@ func (s Service) releasedProblem(ctx context.Context, token []byte, id string) (
 	var result studentProblem
 	var digest string
 	_, err := s.run(ctx, token, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
-		err := tx.QueryRowContext(ctx, `SELECT e.id,e.division,e.closes_at,v.digest FROM daily_events e
-  JOIN daily_assignments x ON x.event_id=e.id JOIN problem_versions v ON v.id=x.version_id
-  WHERE e.id=$1 AND e.state='open' AND e.opens_at<=clock_timestamp() AND clock_timestamp()<e.closes_at
-  AND e.division=monthly_division($2,now())`, id, a.id).Scan(&result.EventID, &result.Division, &result.ClosesAt, &digest)
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, missing
-		}
+		target, err := targetAt(ctx, tx, a.id, id, nil)
+		result.EventID, result.Division, result.ClosesAt, digest = id, target.division, target.closes, target.digest
 		return nil, err
 	})
 	if err != nil {

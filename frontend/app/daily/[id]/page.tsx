@@ -61,5 +61,5 @@ export default function Page({params}:{params:Promise<{id:string}>}){
     })().catch(err=>{if(!controller.signal.aborted)setMessage(err.message);});
     return ()=>controller.abort();
   },[id]);
-  return <main><a href="/">Student account</a>{problem?.event_id===id?<Workspace key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
+  return <main><a href="/">Student account</a> ? <a href="/contests">Sunday contests</a>{problem?.event_id===id?<Workspace key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
 }
