@@ -41,4 +41,6 @@ GRANT SELECT(id,version_id,language),UPDATE(state) ON submissions TO iiitgsolve_
 GRANT SELECT(id,source_code) ON submission_sources TO iiitgsolve_worker;
 GRANT SELECT(id,digest) ON problem_versions TO iiitgsolve_worker;
 GRANT SELECT ON score_ledger TO iiitgsolve_api;
+GRANT SELECT ON contest_policies,contests,contest_slots TO iiitgsolve_api;
+GRANT INSERT ON contests,contest_slots TO iiitgsolve_api;
 COMMIT;

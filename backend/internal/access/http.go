@@ -59,6 +59,13 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	route("GET", "/standings", boardSnapshot)
 	r.Get("/standings/live", snapshots(credentials, boardSnapshot))
 	r.Get("/submissions/{id}/live", snapshots(credentials, receiptSnapshot))
+	route("POST", "/admin/contests", func(r *http.Request, t []byte) (any, error) {
+		var in contestPlan
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.planContest(r.Context(), t, in)
+	})
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
 	route("GET", "/submissions/{id}", receiptSnapshot)
 	route("POST", "/submissions", func(r *http.Request, t []byte) (any, error) {
