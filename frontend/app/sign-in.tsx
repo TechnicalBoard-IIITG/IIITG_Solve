@@ -64,6 +64,7 @@ export default function SignIn() {
           {sent && <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setMessage(""); }}>Start again</button>}
         </>}
     </form>
+    {profile && <p><a href="/standings">Monthly division standings</a></p>}
     {profile && mayOpenBank && <p><a href="/problems">Open private problem bank</a></p>}
     {profile && maySchedule && <p><a href="/daily-schedule">Manage daily schedule</a></p>}
     {profile && daily && <p>Today’s problem · <a href={"/daily/"+daily.event_id}>{daily.title}</a></p>}
