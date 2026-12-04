@@ -24,7 +24,7 @@ func (s Service) contestList(ctx context.Context, t []byte) (any, error) {
  FROM contest_standings z JOIN users u ON u.id=z.owner_id WHERE z.contest_id=c.id AND now()>=c.opens_at),'[]') AS standings
  FROM contests c JOIN contest_policies p ON p.id=c.policy_id
  LEFT JOIN contest_registrations r ON r.contest_id=c.id AND r.owner_id=$1
- WHERE c.closes_at>now()-interval '7 days' AND c.division=monthly_division($1,c.opens_at))q`, a.id).Scan(&data)
+ WHERE c.closes_at>now()-interval '7 days' AND c.division=contest_division($1,c.opens_at))q`, a.id).Scan(&data)
 		return json.RawMessage(data), err
 	})
 }
@@ -40,7 +40,7 @@ func (s Service) registerContest(ctx context.Context, t []byte, id string, in ac
 	}
 	return s.run(ctx, t, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
 		var policy string
-		err := tx.QueryRowContext(ctx, `SELECT policy_id FROM contests WHERE id=$1 AND division=monthly_division($2,opens_at)
+		err := tx.QueryRowContext(ctx, `SELECT policy_id FROM contests WHERE id=$1 AND division=contest_division($2,opens_at)
  AND clock_timestamp()<closes_at FOR SHARE`, id, a.id).Scan(&policy)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, missing

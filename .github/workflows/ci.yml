@@ -58,6 +58,8 @@ jobs:
           test "$(docker compose exec -T db psql -U iiitgsolve_dev -Atc 'SELECT state FROM submissions' -d iiitgsolve)" = "AC"
       - name: Reconcile concurrent daily awards and verify streamed standings
         run: python3 tests/standings.py
+      - name: Verify independent Sunday contests and score penalties
+        run: python3 tests/contests.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

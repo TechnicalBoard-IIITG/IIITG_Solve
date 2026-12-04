@@ -49,9 +49,17 @@ Open an active daily problem from a rostered student's account page. The workspa
 
 The student integration checks run with `python tests/problem_bank.py` on a disposable stack. They use a real approved package and cover response fields, sample selection, custom input, closed windows and both divisions.
 
+## Sunday contests
+
+Coordinators open **Sunday contests** on the account page, choose a future Sunday and schedule each division independently. The draw needs four unused, independently approved drafts outside the daily reserve pool. A shortage rolls back the entire draw. Scheduling pins the rules, duration, points and wrong-attempt penalty. Students can register before or during the event. Opening problems and submitting code require registration, division eligibility and an open server-side window.
+
+Use `GET /api/v1/contests` for the division schedule, problem list, clarifications and provisional contest standings. The page refreshes every five seconds. `POST /api/v1/contests/{id}/register` takes the displayed policy ID and an explicit acceptance. Each contest problem uses its slot ID with the existing run, problem and ranked submission APIs. A participant can ask a question during the contest. The coordinator publishes the question and answer to registered students in that contest.
+
+Run `python tests/contests.py` after the problem-bank suite on a disposable stack. It uses synthetic verdicts to verify deadline enforcement, both divisions, question visibility, out-of-order judging, shared ranks and monthly totals.
+
 ## Division standings
 
-Signed-in students can open **Monthly division standings** from their account. `GET /api/v1/standings` returns the current Kolkata month and the student's division, with one row per scoring student. Contest points and penalty are zero until Sunday contests are implemented. Only the signed-in student's row is marked as theirs.
+Signed-in students can open **Monthly division standings** from their account. `GET /api/v1/standings` returns the current Kolkata month and the student's division, with one row per scoring student. The standings include contest awards and the aggregate penalty on solved contest problems. Only the signed-in student's row is marked as theirs.
 
 `GET /api/v1/standings/live` and the owner-only `GET /api/v1/submissions/{id}/live` return server-sent events. Each connection begins with a complete snapshot. The server checks authorization and reads PostgreSQL every three seconds, sending changes or a heartbeat. A terminal verdict closes its stream. The board can recover from missed updates by reconnecting. On the disposable test stack, run `python tests/standings.py` after the worker recovery check described in the [judging guide](judging.md).
 
