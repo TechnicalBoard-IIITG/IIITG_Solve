@@ -10,13 +10,21 @@ export default function Standings() {
   const [message, setMessage] = useState("Loading standings…");
   useEffect(() => {
     const controller = new AbortController();
+    let live: EventSource | undefined;
     fetch("/api/v1/standings", {cache: "no-store", signal: controller.signal})
       .then(async response => {
         if (!response.ok) throw new Error(response.status === 401 ? "Sign in to view your division." : "Could not load standings.");
         const snapshot = await response.json();
-        if (!controller.signal.aborted) {setBoard(snapshot); setMessage("");}
+        if (controller.signal.aborted) return;
+        setBoard(snapshot); setMessage("");
+        live = new EventSource("/api/v1/standings/live");
+        live.onmessage = event => {setBoard(JSON.parse(event.data)); setMessage("");};
+        live.onerror = () => setMessage("Live updates interrupted. Reconnecting?");
+        live.addEventListener("unavailable", () => {
+          setBoard(null); setMessage("Checking access to standings?");
+        });
       }).catch(error => {if (!controller.signal.aborted) setMessage(error.message);});
-    return () => controller.abort();
+    return () => {controller.abort(); live?.close();};
   }, []);
   return <main><a href="/">Student account</a><h1>Monthly standings</h1>
     <p role="status">{message}</p>

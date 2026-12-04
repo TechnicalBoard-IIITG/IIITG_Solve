@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Attempt = { body: string; key: string };
 type Receipt = { id: string; received_at: string; state: string };
@@ -14,6 +14,19 @@ export default function Submission({ event, account, language, source }: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+
+  const receiptId = receipt?.id;
+  const queued = receipt?.state === "queued";
+  useEffect(() => {
+    if (!receiptId || !queued) return;
+    const live = new EventSource("/api/v1/submissions/" + receiptId + "/live");
+    live.onmessage = event => {
+      const snapshot: Receipt = JSON.parse(event.data);
+      setReceipt(current => current?.id === snapshot.id ? snapshot : current);
+      if (snapshot.state !== "queued") live.close();
+    };
+    return () => live.close();
+  }, [receiptId, queued]);
 
   async function submit() {
     if (sending.current) return;
