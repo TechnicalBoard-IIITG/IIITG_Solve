@@ -52,6 +52,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			respond(w, result, err)
 		})
 	}
+	route("GET", "/standings", func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) })
 	route("GET", "/me/access", func(r *http.Request, t []byte) (any, error) { return s.capabilities(r.Context(), t) })
 	route("GET", "/submissions/{id}", func(r *http.Request, t []byte) (any, error) {
 		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))

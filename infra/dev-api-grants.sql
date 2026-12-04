@@ -40,4 +40,5 @@ GRANT SELECT,DELETE,UPDATE ON submission_outbox TO iiitgsolve_worker;
 GRANT SELECT(id,version_id,language),UPDATE(state) ON submissions TO iiitgsolve_worker;
 GRANT SELECT(id,source_code) ON submission_sources TO iiitgsolve_worker;
 GRANT SELECT(id,digest) ON problem_versions TO iiitgsolve_worker;
+GRANT SELECT ON score_ledger TO iiitgsolve_api;
 COMMIT;
