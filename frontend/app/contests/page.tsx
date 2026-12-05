@@ -182,7 +182,7 @@ export default function Contests() {
             </p>
           )}
           <p>{c.rules}</p>
-          {!c.registered && c.state !== "closed" && (
+          {!c.registered && ["upcoming","open"].includes(c.state) && (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();

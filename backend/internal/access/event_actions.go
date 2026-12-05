@@ -1,0 +1,46 @@
+package access
+
+import (
+	"context"
+	"database/sql"
+)
+
+func changeEvent(ctx context.Context, tx *sql.Tx, table, id, state string, in incidentInput) error {
+	if state == "cancelled" || state == "missed" {
+		return conflict
+	}
+	if in.Target != "" && !uuidPattern.MatchString(in.Target) {
+		return invalid
+	}
+	var result sql.Result
+	var err error
+	switch in.Action {
+	case "pause":
+		if state != "open" {
+			return conflict
+		}
+		result, err = tx.ExecContext(ctx, "UPDATE "+table+" SET incident_state='paused' WHERE id=$1 AND closes_at>clock_timestamp()", id)
+	case "resume":
+		if state != "paused" {
+			return conflict
+		}
+		result, err = tx.ExecContext(ctx, "UPDATE "+table+" SET incident_state='normal' WHERE id=$1 AND closes_at>clock_timestamp()", id)
+	case "extend":
+		if in.Deadline == nil {
+			return invalid
+		}
+		if state != "open" && state != "paused" && state != "scheduled" {
+			return conflict
+		}
+		result, err = tx.ExecContext(ctx, "UPDATE "+table+" SET closes_at=$2 WHERE id=$1 AND closes_at<$2 AND closes_at>clock_timestamp()", id, in.Deadline)
+	default:
+		return invalid
+	}
+	if err != nil {
+		return err
+	}
+	if n, _ := result.RowsAffected(); n != 1 {
+		return conflict
+	}
+	return nil
+}

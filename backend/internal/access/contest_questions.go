@@ -26,7 +26,7 @@ func (s Service) questionRoutes(route func(string, string, endpoint)) {
 			err := tx.QueryRowContext(ctx, `INSERT INTO contest_questions(contest_id,owner_id,question)
  SELECT c.id,r.owner_id,$3 FROM contests c JOIN contest_registrations r ON r.contest_id=c.id
  WHERE c.id=$1 AND r.owner_id=$2 AND c.division=monthly_division($2,c.opens_at)
- AND c.opens_at<=clock_timestamp() AND clock_timestamp()<c.closes_at RETURNING id`, chi.URLParam(r, "id"), a.id, q).Scan(&id)
+ AND c.incident_state<>'cancelled' AND c.opens_at<=clock_timestamp() AND clock_timestamp()<c.closes_at RETURNING id`, chi.URLParam(r, "id"), a.id, q).Scan(&id)
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, missing
 			}

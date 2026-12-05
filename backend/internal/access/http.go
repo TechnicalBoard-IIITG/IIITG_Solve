@@ -52,6 +52,14 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			respond(w, result, err)
 		})
 	}
+	route("GET", "/admin/events", func(r *http.Request, t []byte) (any, error) { return s.eventBoard(r.Context(), t) })
+	route("POST", "/admin/events/{id}/actions", func(r *http.Request, t []byte) (any, error) {
+		var in incidentInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.incident(r.Context(), t, chi.URLParam(r, "id"), in)
+	})
 	s.questionRoutes(route)
 	boardSnapshot := func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) }
 	receiptSnapshot := func(r *http.Request, t []byte) (any, error) {

@@ -13,10 +13,10 @@ func (s Service) contestList(ctx context.Context, t []byte) (any, error) {
 		err := tx.QueryRowContext(ctx, `SELECT json_build_object('server_time',now(),'contests',
  coalesce(json_agg(row_to_json(q) ORDER BY q.opens_at),'[]')) FROM (
  SELECT c.id,c.division,c.opens_at,c.closes_at,c.policy_id,p.rules,r.owner_id IS NOT NULL AS registered,
- CASE WHEN now()<opens_at THEN 'upcoming' WHEN now()<closes_at THEN 'open' ELSE 'closed' END AS state,
+ CASE WHEN c.incident_state<>'normal' THEN c.incident_state WHEN now()<opens_at THEN 'upcoming' WHEN now()<closes_at THEN 'open' ELSE 'closed' END AS state,
  coalesce((SELECT json_agg(json_build_object('id',s.id,'position',s.position,'title',v.title,'points',s.points) ORDER BY s.position)
  FROM contest_slots s JOIN problem_versions v ON v.id=s.version_id WHERE s.contest_id=c.id
- AND r.owner_id IS NOT NULL AND now()>=opens_at AND now()<closes_at),'[]') AS problems,
+ AND c.incident_state='normal' AND r.owner_id IS NOT NULL AND now()>=opens_at AND now()<closes_at),'[]') AS problems,
  coalesce((SELECT json_agg(json_build_object('id',q.id,'question',q.question,'answer',q.answer) ORDER BY q.created_at)
  FROM contest_questions q WHERE q.contest_id=c.id AND r.owner_id IS NOT NULL AND (q.answer IS NOT NULL OR q.owner_id=$1)),'[]') AS questions,
  coalesce((SELECT json_agg(json_build_object('rank',z.rank,'competitor',u.competitor_number,'mine',u.id=$1,
@@ -40,7 +40,7 @@ func (s Service) registerContest(ctx context.Context, t []byte, id string, in ac
 	}
 	return s.run(ctx, t, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
 		var policy string
-		err := tx.QueryRowContext(ctx, `SELECT policy_id FROM contests WHERE id=$1 AND division=contest_division($2,opens_at)
+		err := tx.QueryRowContext(ctx, `SELECT policy_id FROM contests WHERE id=$1 AND incident_state='normal' AND division=contest_division($2,opens_at)
  AND clock_timestamp()<closes_at FOR SHARE`, id, a.id).Scan(&policy)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, missing
