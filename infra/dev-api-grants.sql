@@ -58,4 +58,5 @@ GRANT INSERT ON target_corrections TO iiitgsolve_api;
 GRANT SELECT(evaluation_version) ON submissions TO iiitgsolve_worker;
 GRANT SELECT(generation) ON submissions TO iiitgsolve_worker;
 GRANT EXECUTE ON FUNCTION queue_event_rejudge(uuid,uuid) TO iiitgsolve_api;
+GRANT INSERT ON daily_policies,contest_policies TO iiitgsolve_api;
 COMMIT;

@@ -4,6 +4,8 @@ IIITGSolve is a programming competition website in development for IIIT Guwahati
 
 Students can register for their division's Sunday contest and accept its rules. Each scheduled contest opens at 20:00 IST and runs for 90 minutes. The four problems are worth 100, 200, 300 and 400 points. Students can switch problems, ask coordinators for clarifications and follow provisional contest standings.
 
+Students can see coordinator notices for pauses, revised deadlines, cancellations and problem corrections. Standings update when a correction changes a verdict.
+
 The first accepted daily solve earns the points set for that event, normally 100. Students can follow provisional monthly standings in their own division. Competitor numbers identify students on the board, and exact ties share a rank. After an event closes, they will be able to revisit its problems for practice. The closed beta is planned without cash prizes.
 
 Rostered students can sign in, open their division’s daily problem, read examples and draft a Python or C++ solution. The workspace includes a code editor and a plain-text alternative. Sample and custom runs currently use a development judge that acknowledges input and awards zero points. Students can also submit their solution for ranking and receive a private, timestamped receipt. When judging is enabled, the verdict and standings update automatically. Submissions on the development site stay queued by default. Daily releases use Kolkata time and independently approved problems. College approval for live sign-in and the competition launch is pending.

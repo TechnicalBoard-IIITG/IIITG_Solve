@@ -57,6 +57,14 @@ Use `GET /api/v1/contests` for the division schedule, problem list, clarificatio
 
 Run `python tests/contests.py` after the problem-bank suite on a disposable stack. It uses synthetic verdicts to verify deadline enforcement, both divisions, question visibility, out-of-order judging, shared ranks and monthly totals.
 
+## Event operations
+
+Coordinators open **Manage event incidents and future policies** from the account page. Select the affected event and enter a reason that students can read. Pausing blocks new ranked attempts. Resuming uses the existing deadline, and an extension sets an explicit new deadline in IST. Cancelled events close entry and their awards are reversed. A correction selects an approved version of the same draft and division, then queues affected receipts for rejudging. A rejudge can cover one slot or the whole event.
+
+The admin board uses `GET /api/v1/admin/events`. Send the displayed revision with `POST /api/v1/admin/events/{id}/actions`. A stale revision returns 409. Student workspaces poll `GET /api/v1/events/{id}/window` and division notices use `GET /api/v1/event-notices`. Future policy changes create a new points and duration policy for unassigned events. Scheduled events retain their pinned policy.
+
+Run `python tests/incidents.py` after the standings and contest suites on a disposable database. The fixture publishes an approved correction, exercises deadline changes and cancellation, and checks score adjustments against verdict history.
+
 ## Division standings
 
 Signed-in students can open **Monthly division standings** from their account. `GET /api/v1/standings` returns the current Kolkata month and the student's division, with one row per scoring student. The standings include contest awards and the aggregate penalty on solved contest problems. Only the signed-in student's row is marked as theirs.

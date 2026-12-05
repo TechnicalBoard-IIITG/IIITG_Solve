@@ -60,6 +60,8 @@ jobs:
         run: python3 tests/standings.py
       - name: Verify independent Sunday contests and score penalties
         run: python3 tests/contests.py
+      - name: Verify incident recovery, corrected generations and score reversals
+        run: python3 tests/incidents.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

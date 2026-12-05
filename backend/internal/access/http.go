@@ -52,6 +52,17 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			respond(w, result, err)
 		})
 	}
+	route("GET", "/event-notices", func(r *http.Request, t []byte) (any, error) { return s.notices(r.Context(), t) })
+	route("GET", "/events/{id}/window", func(r *http.Request, t []byte) (any, error) {
+		return s.windowStatus(r.Context(), t, chi.URLParam(r, "id"))
+	})
+	route("POST", "/admin/settings", func(r *http.Request, t []byte) (any, error) {
+		var in policyInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return s.futurePolicy(r.Context(), t, in)
+	})
 	route("GET", "/admin/events", func(r *http.Request, t []byte) (any, error) { return s.eventBoard(r.Context(), t) })
 	route("POST", "/admin/events/{id}/actions", func(r *http.Request, t []byte) (any, error) {
 		var in incidentInput

@@ -75,6 +75,11 @@ func TestQueueRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	superseded := stale
+	superseded.generation--
+	if err = worker.finish(ctx, superseded, "WA"); !errors.Is(err, lostLease) {
+		t.Fatal("superseded generation published", err)
+	}
 	if _, err = worker.claim(ctx); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal("active lease claimed twice")
 	}

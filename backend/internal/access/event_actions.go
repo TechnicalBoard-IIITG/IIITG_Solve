@@ -35,6 +35,11 @@ func changeEvent(ctx context.Context, tx *sql.Tx, table, id, state string, in in
  JOIN problem_versions v ON v.draft_id=x.draft_id AND v.division=e.division JOIN problem_approvals p ON p.version_id=v.id
  WHERE x.event_id=$1 AND x.target_id=$2 AND v.id=$3 AND v.id<>x.active_version`, id, in.Target, in.Version, *in.Revision+1)
 	case "cancel":
+		if table == "daily_events" && state == "scheduled" {
+			if _, err = tx.ExecContext(ctx, "UPDATE daily_events SET state='cancelled' WHERE id=$1", id); err != nil {
+				return err
+			}
+		}
 		if _, err = tx.ExecContext(ctx, "UPDATE "+table+" SET incident_state='cancelled' WHERE id=$1", id); err != nil {
 			return err
 		}

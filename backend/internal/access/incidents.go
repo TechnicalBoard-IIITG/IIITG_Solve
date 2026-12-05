@@ -30,9 +30,12 @@ func (s Service) eventBoard(ctx context.Context, t []byte) (any, error) {
 	})
 }
 
+func validReason(s string) bool {
+	return strings.TrimSpace(s) != "" && utf8.RuneCountInString(s) <= 500
+}
 func (s Service) incident(ctx context.Context, t []byte, id string, in incidentInput) (any, error) {
 	in.Reason = strings.TrimSpace(in.Reason)
-	if in.Revision == nil || in.Reason == "" || utf8.RuneCountInString(in.Reason) > 500 {
+	if in.Revision == nil || !validReason(in.Reason) {
 		return nil, invalid
 	}
 	return s.run(ctx, t, "event.manage", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {

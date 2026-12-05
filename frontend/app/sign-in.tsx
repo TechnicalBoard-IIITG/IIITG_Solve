@@ -1,5 +1,6 @@
 "use client";
 
+import EventNotices from "./event-notices";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Profile = { email: string; csrf: string; division?: string };
@@ -68,6 +69,8 @@ export default function SignIn() {
     {profile && <p><a href="/standings">Monthly division standings</a></p>}
     {profile && mayOpenBank && <p><a href="/problems">Open private problem bank</a></p>}
     {profile && maySchedule && <p><a href="/daily-schedule">Manage daily schedule</a></p>}
+    {maySchedule && <p><a href="/event-operations">Manage event incidents and future policies</a></p>}
+    {profile && <EventNotices/>}
     {profile && daily && <p>Today’s problem · <a href={"/daily/"+daily.event_id}>{daily.title}</a></p>}
     <p role="status">{message}</p>
   </section>;

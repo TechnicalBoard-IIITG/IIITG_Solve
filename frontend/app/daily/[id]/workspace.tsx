@@ -52,26 +52,43 @@ export default function ProblemPage({params,contest=false}:{params:Promise<{id:s
     function tick(){setRemaining(Math.max(0,Math.ceil((deadline!-performance.now())/1000)));}
     tick();const timer=setInterval(tick,1000);return ()=>clearInterval(timer);
   },[deadline,contest]);
+  const [notice,setNotice]=useState("");
   const [account,setAccount]=useState("");
   const [message,setMessage]=useState("Loading problem…");
   useEffect(()=>{
     const controller=new AbortController();
     setProblem(null);setMessage("Loading problem…");
-    (async()=>{
+    let previous="",loading=false;
+    async function refresh(){
+      if(loading)return;
+      loading=true;
+      try {
+      const windowResponse=await fetch("/api/v1/events/"+encodeURIComponent(id)+"/window",{cache:"no-store",signal:controller.signal});
+      if(!windowResponse.ok)throw Error(windowResponse.status===401?"Sign in to open this problem.":"Problem unavailable.");
+      const window=await windowResponse.json();
+      setDeadline(performance.now()+Date.parse(window.closes_at)-Date.parse(window.server_time));
+      setNotice(window.notice||"");
+      if(window.state!=="open"){previous="";setProblem(null);setMessage("Event "+window.state+".");return;}
+      const next=id+":"+window.revision;
+      if(previous===next)return;
       const res=await fetch("/api/v1/events/"+encodeURIComponent(id)+"/problem",{cache:"no-store",signal:controller.signal});
       if(!res.ok)throw new Error(res.status===401?"Sign in to open this problem.":res.status===404?"This problem is unavailable for your division or the event has closed.":"Could not load the problem.");
-      const serverDate=res.headers.get("Date");
+
       const data=await res.json();
-      if(serverDate && !controller.signal.aborted)setDeadline(performance.now()+Date.parse(data.closes_at)-Date.parse(serverDate));
+
       const me=await fetch("/api/v1/me/access",{cache:"no-store",signal:controller.signal});
       if(!me.ok)throw new Error("Please sign in again.");
       const access=await me.json();
-      if(!controller.signal.aborted){setAccount(access.id);setProblem(data);}
-    })().catch(err=>{if(!controller.signal.aborted)setMessage(err.message);});
-    return ()=>controller.abort();
+      if(!controller.signal.aborted){setAccount(access.id);setProblem(data);previous=next;}
+      } catch(err){if(!controller.signal.aborted){previous="";setProblem(null);setMessage(err instanceof Error?err.message:"Problem unavailable.");}}
+      finally{loading=false;}
+    }
+    refresh();const timer=setInterval(refresh,5000);
+    return ()=>{controller.abort();clearInterval(timer);};
   },[id]);
   return <main><a href="/">Student account</a>
     {contest && <> / <a href="/contests">Contest problems and clarifications</a>
       {problem && deadline!==null && <p>Time remaining: {Math.floor(remaining/60)}m {remaining%60}s</p>}</>}
+    {notice && <p role="status">{notice}</p>}
     {problem?.event_id===id?<Workspace key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
 }
