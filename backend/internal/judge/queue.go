@@ -37,6 +37,9 @@ func (w Worker) finish(ctx context.Context, j job, state string) error {
 		return err
 	}
 	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "SELECT lock_judging_event($1)", j.id); err != nil {
+		return err
+	}
 	result, err := tx.ExecContext(ctx, `DELETE FROM submission_outbox WHERE submission_id=$1 AND lease=$2 AND lease_until>now()`, j.id, j.lease)
 	if err != nil {
 		return err

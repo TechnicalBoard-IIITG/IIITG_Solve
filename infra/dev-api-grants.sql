@@ -50,4 +50,7 @@ GRANT SELECT ON contest_standings,contest_solve_scores TO iiitgsolve_api;
 GRANT SELECT ON event_operations,event_targets,event_incidents TO iiitgsolve_api;
 GRANT INSERT ON event_incidents TO iiitgsolve_api;
 GRANT UPDATE(incident_state,revision,closes_at) ON daily_events,contests TO iiitgsolve_api;
+GRANT SELECT ON daily_net_scores TO iiitgsolve_api;
+GRANT EXECUTE ON FUNCTION cancel_event_awards(uuid) TO iiitgsolve_api;
+GRANT EXECUTE ON FUNCTION lock_judging_event(uuid) TO iiitgsolve_worker;
 COMMIT;

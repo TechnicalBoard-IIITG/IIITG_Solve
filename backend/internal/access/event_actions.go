@@ -15,6 +15,12 @@ func changeEvent(ctx context.Context, tx *sql.Tx, table, id, state string, in in
 	var result sql.Result
 	var err error
 	switch in.Action {
+	case "cancel":
+		if _, err = tx.ExecContext(ctx, "UPDATE "+table+" SET incident_state='cancelled' WHERE id=$1", id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, "SELECT cancel_event_awards($1)", id)
+		return err
 	case "pause":
 		if state != "open" {
 			return conflict
