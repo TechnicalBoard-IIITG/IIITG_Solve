@@ -21,7 +21,7 @@ func priorReceipt(ctx context.Context, tx *sql.Tx, owner, key string, digest []b
 	}
 	var r receipt
 	var prior []byte
-	err := tx.QueryRowContext(ctx, `SELECT id,event_id,version_id,received_at,state,request_digest FROM submissions
+	err := tx.QueryRowContext(ctx, `SELECT id,event_id,coalesce(submitted_version,version_id),received_at,state,request_digest FROM submissions
  WHERE owner_id=$1 AND idempotency_key=$2`, owner, key).Scan(&r.ID, &r.EventID, &r.VersionID, &r.ReceivedAt, &r.State, &prior)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil

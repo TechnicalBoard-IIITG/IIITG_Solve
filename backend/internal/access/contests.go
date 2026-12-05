@@ -15,7 +15,7 @@ func (s Service) contestList(ctx context.Context, t []byte) (any, error) {
  SELECT c.id,c.division,c.opens_at,c.closes_at,c.policy_id,p.rules,r.owner_id IS NOT NULL AS registered,
  CASE WHEN c.incident_state<>'normal' THEN c.incident_state WHEN now()<opens_at THEN 'upcoming' WHEN now()<closes_at THEN 'open' ELSE 'closed' END AS state,
  coalesce((SELECT json_agg(json_build_object('id',s.id,'position',s.position,'title',v.title,'points',s.points) ORDER BY s.position)
- FROM contest_slots s JOIN problem_versions v ON v.id=s.version_id WHERE s.contest_id=c.id
+ FROM contest_slots s JOIN active_event_targets x ON x.target_id=s.id JOIN problem_versions v ON v.id=x.active_version WHERE s.contest_id=c.id
  AND c.incident_state='normal' AND r.owner_id IS NOT NULL AND now()>=opens_at AND now()<closes_at),'[]') AS problems,
  coalesce((SELECT json_agg(json_build_object('id',q.id,'question',q.question,'answer',q.answer) ORDER BY q.created_at)
  FROM contest_questions q WHERE q.contest_id=c.id AND r.owner_id IS NOT NULL AND (q.answer IS NOT NULL OR q.owner_id=$1)),'[]') AS questions,

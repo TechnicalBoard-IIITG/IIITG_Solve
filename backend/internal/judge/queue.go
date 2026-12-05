@@ -57,7 +57,7 @@ func (w Worker) finish(ctx context.Context, j job, state string) error {
 func (w Worker) evaluate(ctx context.Context, j job) (string, error) {
 	var lang, source, digest string
 	err := w.DB.QueryRowContext(ctx, `SELECT s.language,c.source_code,v.digest FROM submissions s
- JOIN submission_sources c ON c.id=s.id JOIN problem_versions v ON v.id=s.version_id WHERE s.id=$1`, j.id).Scan(&lang, &source, &digest)
+ JOIN submission_sources c ON c.id=s.id JOIN problem_versions v ON v.id=coalesce(s.evaluation_version,s.version_id) WHERE s.id=$1`, j.id).Scan(&lang, &source, &digest)
 	if err != nil {
 		return "", err
 	}

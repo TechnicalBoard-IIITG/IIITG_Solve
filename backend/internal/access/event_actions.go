@@ -15,6 +15,14 @@ func changeEvent(ctx context.Context, tx *sql.Tx, table, id, state string, in in
 	var result sql.Result
 	var err error
 	switch in.Action {
+	case "correct":
+		if !uuidPattern.MatchString(in.Target) || !uuidPattern.MatchString(in.Version) {
+			return invalid
+		}
+		result, err = tx.ExecContext(ctx, `INSERT INTO target_corrections(target_id,revision,before_version,after_version)
+ SELECT x.target_id,$4,x.active_version,v.id FROM active_event_targets x JOIN event_operations e ON e.id=x.event_id
+ JOIN problem_versions v ON v.draft_id=x.draft_id AND v.division=e.division JOIN problem_approvals p ON p.version_id=v.id
+ WHERE x.event_id=$1 AND x.target_id=$2 AND v.id=$3 AND v.id<>x.active_version`, id, in.Target, in.Version, *in.Revision+1)
 	case "cancel":
 		if _, err = tx.ExecContext(ctx, "UPDATE "+table+" SET incident_state='cancelled' WHERE id=$1", id); err != nil {
 			return err

@@ -23,9 +23,9 @@ func (s Service) eventBoard(ctx context.Context, t []byte) (any, error) {
 	return s.run(ctx, t, "event.manage", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
 		var data []byte
 		err := tx.QueryRowContext(ctx, `SELECT coalesce(json_agg(row_to_json(q) ORDER BY q.local_date DESC,q.division,q.kind),'[]') FROM
- (SELECT e.*,coalesce((SELECT json_agg(json_build_object('id',x.target_id,'position',x.position,'version',x.version_id,
+ (SELECT e.*,coalesce((SELECT json_agg(json_build_object('id',x.target_id,'position',x.position,'version',x.active_version,
  'versions',(SELECT json_agg(v.id ORDER BY v.revision DESC) FROM problem_versions v JOIN problem_approvals p ON p.version_id=v.id WHERE v.draft_id=x.draft_id AND v.division=e.division))
- ORDER BY x.position) FROM event_targets x WHERE x.event_id=e.id),'[]') AS targets FROM event_operations e)q`).Scan(&data)
+ ORDER BY x.position) FROM active_event_targets x WHERE x.event_id=e.id),'[]') AS targets FROM event_operations e)q`).Scan(&data)
 		return json.RawMessage(data), err
 	})
 }
