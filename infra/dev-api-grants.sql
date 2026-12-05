@@ -56,4 +56,6 @@ GRANT EXECUTE ON FUNCTION lock_judging_event(uuid) TO iiitgsolve_worker;
 GRANT SELECT ON target_corrections,active_event_targets TO iiitgsolve_api;
 GRANT INSERT ON target_corrections TO iiitgsolve_api;
 GRANT SELECT(evaluation_version) ON submissions TO iiitgsolve_worker;
+GRANT SELECT(generation) ON submissions TO iiitgsolve_worker;
+GRANT EXECUTE ON FUNCTION queue_event_rejudge(uuid,uuid) TO iiitgsolve_api;
 COMMIT;

@@ -15,6 +15,17 @@ func changeEvent(ctx context.Context, tx *sql.Tx, table, id, state string, in in
 	var result sql.Result
 	var err error
 	switch in.Action {
+	case "rejudge":
+		var found bool
+		err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM event_targets WHERE event_id=$1 AND ($2='' OR target_id=nullif($2,'')::uuid))`, id, in.Target).Scan(&found)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return conflict
+		}
+		_, err = tx.ExecContext(ctx, "SELECT queue_event_rejudge($1,nullif($2,'')::uuid)", id, in.Target)
+		return err
 	case "correct":
 		if !uuidPattern.MatchString(in.Target) || !uuidPattern.MatchString(in.Version) {
 			return invalid
@@ -55,6 +66,10 @@ func changeEvent(ctx context.Context, tx *sql.Tx, table, id, state string, in in
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return conflict
+	}
+	if in.Action == "correct" {
+		_, err = tx.ExecContext(ctx, "SELECT queue_event_rejudge($1,$2)", id, in.Target)
+		return err
 	}
 	return nil
 }

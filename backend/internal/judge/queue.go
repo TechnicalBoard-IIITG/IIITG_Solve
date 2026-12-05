@@ -15,8 +15,8 @@ type Worker struct {
 	Store  *problems.Store
 }
 type job struct {
-	id, lease, token string
-	index, attempts  int
+	id, lease, token            string
+	index, attempts, generation int
 }
 
 var lostLease = errors.New("judge lease expired")
@@ -27,7 +27,7 @@ func (w Worker) claim(ctx context.Context) (job, error) {
  SELECT submission_id FROM submission_outbox WHERE available_at<=now() AND (lease_until IS NULL OR lease_until<=now())
  ORDER BY available_at,submission_id FOR UPDATE SKIP LOCKED LIMIT 1)
  UPDATE submission_outbox o SET lease=gen_random_uuid(),lease_until=now()+interval '90 seconds',attempts=attempts+1
- FROM next WHERE o.submission_id=next.submission_id RETURNING o.submission_id,lease,coalesce(judge_token,''),case_index,attempts`).Scan(&j.id, &j.lease, &j.token, &j.index, &j.attempts)
+ FROM next WHERE o.submission_id=next.submission_id RETURNING o.submission_id,lease,coalesce(judge_token,''),case_index,attempts,generation`).Scan(&j.id, &j.lease, &j.token, &j.index, &j.attempts, &j.generation)
 	return j, err
 }
 
@@ -40,14 +40,14 @@ func (w Worker) finish(ctx context.Context, j job, state string) error {
 	if _, err = tx.ExecContext(ctx, "SELECT lock_judging_event($1)", j.id); err != nil {
 		return err
 	}
-	result, err := tx.ExecContext(ctx, `DELETE FROM submission_outbox WHERE submission_id=$1 AND lease=$2 AND lease_until>now()`, j.id, j.lease)
+	result, err := tx.ExecContext(ctx, `DELETE FROM submission_outbox WHERE submission_id=$1 AND lease=$2 AND generation=$3 AND lease_until>now()`, j.id, j.lease, j.generation)
 	if err != nil {
 		return err
 	}
 	if n, _ := result.RowsAffected(); n != 1 {
 		return lostLease
 	}
-	_, err = tx.ExecContext(ctx, "UPDATE submissions SET state=$2 WHERE id=$1", j.id, state)
+	_, err = tx.ExecContext(ctx, "UPDATE submissions SET state=$2 WHERE id=$1 AND generation=$3", j.id, state, j.generation)
 	if err != nil {
 		return err
 	}
