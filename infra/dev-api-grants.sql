@@ -47,4 +47,7 @@ GRANT SELECT,INSERT ON contest_registrations TO iiitgsolve_api;
 GRANT UPDATE(closes_at) ON contests TO iiitgsolve_api;
 GRANT SELECT,INSERT,UPDATE(answer,answered_by) ON contest_questions TO iiitgsolve_api;
 GRANT SELECT ON contest_standings,contest_solve_scores TO iiitgsolve_api;
+GRANT SELECT ON event_operations,event_targets,event_incidents TO iiitgsolve_api;
+GRANT INSERT ON event_incidents TO iiitgsolve_api;
+GRANT UPDATE(incident_state,revision,closes_at) ON daily_events,contests TO iiitgsolve_api;
 COMMIT;
