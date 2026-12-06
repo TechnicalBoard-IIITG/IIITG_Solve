@@ -38,6 +38,9 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			if method == "POST" && (path == "/runs" || path == "/submissions") {
 				limit = 1 << 20
 			}
+			if path == "/replay/{id}/batches" {
+				limit = 512 << 10
+			}
 			if method == "POST" && path == "/admin/drafts/{id}/versions" {
 				limit = problems.MaxPackage
 			}
@@ -52,6 +55,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			respond(w, result, err)
 		})
 	}
+	route("POST", "/replay/{id}/batches", s.replayBatch)
 	route("POST", "/replay/sessions", s.startReplay)
 	route("GET", "/event-notices", func(r *http.Request, t []byte) (any, error) { return s.notices(r.Context(), t) })
 	route("GET", "/events/{id}/window", func(r *http.Request, t []byte) (any, error) {
