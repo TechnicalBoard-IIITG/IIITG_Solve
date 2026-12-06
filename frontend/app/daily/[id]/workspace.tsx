@@ -5,6 +5,7 @@ import Markdown from "react-markdown";
 import CodeEditor from "./editor";
 import Submission from "./submission";
 import {plainChange,type Change,type Model,type ReplayEvent} from "./replay-events";
+import {ReplayBuffer,recoverUploads} from "./replay-buffer";
 import Monitoring from "./monitoring";
 import Runs from "./runs";
 import styles from "./workspace.module.css";
@@ -25,8 +26,16 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
   const sink=useRef<((event:ReplayEvent)=>void)|null>(null);
   const currentSources=useRef(sources);
   currentSources.current=sources;
-  const model=useRef(language);
-  model.current=language;
+  const recorder=useRef<ReplayBuffer|null>(null);
+  useEffect(()=>{
+    if(!session)return;
+    const buffer=new ReplayBuffer(session.id,account,session.csrf);
+    recorder.current=buffer;buffer.snapshots(currentSources.current);
+    sink.current=event=>buffer.capture(event,currentSources.current);
+    buffer.begin();
+    const stopRecovery=recoverUploads(account,session.csrf,session.id);
+    return ()=>{sink.current=null;recorder.current=null;buffer.stop();stopRecovery();};
+  },[account,session]);
   const emit=(event:ReplayEvent)=>sink.current?.(event);
   useEffect(()=>{
     if(!session)return;
@@ -41,8 +50,9 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
       window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
   },[session]);
   const change=(code:string,changes?:Change[],cause?:"undo"|"redo")=>{
-    emit({kind:"edit",model:language,changes:changes??plainChange(currentSources.current[language],code),cause});
+    const edits=changes??plainChange(currentSources.current[language],code);
     currentSources.current={...currentSources.current,[language]:code};
+    emit({kind:"edit",model:language,changes:edits,cause});
     setSources(prev=>({...prev,[language]:code}));
     try{sessionStorage.setItem(draftKey+language,code);}catch{ /* Keep the in-memory draft. */ }
   };
@@ -105,7 +115,7 @@ export default function ProblemPage({params,contest=false}:{params:Promise<{id:s
       if(!me.ok)throw new Error("Please sign in again.");
       const access=await me.json();
       if(!controller.signal.aborted){setAccount(access.id);setProblem(data);previous=next;}
-      } catch(err){if(!controller.signal.aborted){previous="";setProblem(null);setMessage(err instanceof Error?err.message:"Problem unavailable.");}}
+      } catch(err){if(!controller.signal.aborted){previous="";if(!(err instanceof TypeError))setProblem(null);setMessage(err instanceof Error?err.message:"Problem unavailable.");}}
       finally{loading=false;}
     }
     refresh();const timer=setInterval(refresh,5000);
