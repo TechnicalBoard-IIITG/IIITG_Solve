@@ -60,6 +60,10 @@ jobs:
         run: python3 tests/standings.py
       - name: Verify independent Sunday contests and score penalties
         run: python3 tests/contests.py
+      - name: Verify ranked replay reconstruction and delayed uploads
+        run: |
+          docker compose exec -T frontend node --experimental-transform-types --test tests/replay-buffer.test.mjs
+          python3 tests/replay.py
       - name: Verify incident recovery, corrected generations and score reversals
         run: python3 tests/incidents.py
       - if: failure()

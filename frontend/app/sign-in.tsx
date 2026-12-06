@@ -1,11 +1,13 @@
 "use client";
 
+import {recoverUploads} from "./daily/[id]/replay-buffer";
 import EventNotices from "./event-notices";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Profile = { email: string; csrf: string; division?: string };
 
 export default function SignIn() {
+  const [account,setAccount]=useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mayOpenBank, setMayOpenBank] = useState(false);
   const [maySchedule,setMaySchedule]=useState(false);
@@ -22,7 +24,7 @@ export default function SignIn() {
     setProfile(await response.json());
     const access = await fetch("/api/v1/me/access", { cache: "no-store" });
     if (access.ok) {
-      const { permissions } = await access.json();
+      const { permissions,id } = await access.json();setAccount(id);
       setMayOpenBank(permissions.includes("problem.author") || permissions.includes("problem.review"));
       setMaySchedule(permissions.includes("event.manage"));
     } else {setMayOpenBank(false);setMaySchedule(false);}
@@ -56,6 +58,7 @@ export default function SignIn() {
       setMessage(error instanceof Error ? error.message : "Request failed.");
     } finally { setBusy(false); }
   }
+  useEffect(()=>{if(profile && account)return recoverUploads(account,profile.csrf);},[profile,account]);
   return <section aria-label="Student account">
     <form onSubmit={submit}>
       {profile ? <><p>{profile.email} · {profile.division}</p><button disabled={busy}>Sign out</button></> :

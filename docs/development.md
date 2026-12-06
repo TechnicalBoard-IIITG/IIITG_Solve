@@ -71,6 +71,14 @@ Signed-in students can open **Monthly division standings** from their account. `
 
 `GET /api/v1/standings/live` and the owner-only `GET /api/v1/submissions/{id}/live` return server-sent events. Each connection begins with a complete snapshot. The server checks authorization and reads PostgreSQL every three seconds, sending changes or a heartbeat. A terminal verdict closes its stream. The board can recover from missed updates by reconnecting. On the disposable test stack, run `python tests/standings.py` after the worker recovery check described in the [judging guide](judging.md).
 
+## Ranked editor replay
+
+The daily and contest editors show monitoring notice version 1. Acceptance opens an owner-bound replay session for the exact target and active version. The editor stores pending batches in tab-local session storage and retries uploads after reconnect. Returning to the student account page also drains remaining uploads. The browser keeps a bounded buffer, records explicit gaps under pressure and periodically sends fresh model snapshots.
+
+`POST /api/v1/replay/sessions` accepts a client session UUID, event or slot ID, notice version and acceptance. `POST /api/v1/replay/{id}/batches` takes a starting sequence and up to 64 events (512 KiB request limit). Each model edit uses pre-change UTF-16 offsets. A matching retry returns its original acknowledgement. Overlapping or conflicting sequences return 409. New batches can arrive for 24 hours after close, up to 64 MiB per session. Compressed chunks live in the private object store. Reconcile unreferenced objects after failed database commits when implementing expiry.
+
+Ranked editor submissions carry the session ID, last acknowledged sequence and SHA-256 of the UTF-8 source. The submit marker uses the same attempt key as the receipt. A late marker updates the database comparison through its view. Replay evidence is independent of judging and points. Run `python tests/replay.py` on the disposable stack after the contest suite and before incident tests.
+
 ## Ranked submissions
 
 Use **Submit for ranking** in the daily workspace. `POST /api/v1/submissions` requires the session cookie, CSRF token and a UUID in the `Idempotency-Key` header. Send a JSON object with `event_id`, `language` (python or cpp) and `source` (up to 64 KiB). A 202 response contains the receipt ID, event, pinned version, database receipt time and queued state. After an uncertain response, retry the same payload and key, including after close. Changing the payload under an accepted key returns 409. A new attempt requires a fresh key and an open event.
