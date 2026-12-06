@@ -62,4 +62,5 @@ GRANT INSERT ON daily_policies,contest_policies TO iiitgsolve_api;
 GRANT SELECT,INSERT ON replay_sessions TO iiitgsolve_api;
 GRANT SELECT,INSERT ON replay_batches,replay_markers TO iiitgsolve_api;
 GRANT UPDATE(last_seq,models,incomplete,stored_bytes) ON replay_sessions TO iiitgsolve_api;
+GRANT INSERT ON submission_replays TO iiitgsolve_api;
 COMMIT;

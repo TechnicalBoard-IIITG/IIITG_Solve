@@ -8,10 +8,16 @@ import (
 	"time"
 )
 
+type replayLink struct {
+	Session string `json:"session_id"`
+	Ack     int64  `json:"last_ack"`
+	Digest  string `json:"source_sha256"`
+}
 type submissionInput struct {
-	EventID  string `json:"event_id"`
-	Language string `json:"language"`
-	Source   string `json:"source"`
+	Replay   *replayLink `json:"replay,omitempty"`
+	EventID  string      `json:"event_id"`
+	Language string      `json:"language"`
+	Source   string      `json:"source"`
 }
 
 func (in submissionInput) valid() bool {

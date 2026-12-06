@@ -71,7 +71,11 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
       {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onPaste={e=>emit({kind:"paste",model:language,length:e.clipboardData.getData("text").length})} onChange={e=>{const input=e.nativeEvent as InputEvent;change(e.target.value,undefined,input.inputType==="historyUndo"?"undo":input.inputType==="historyRedo"?"redo":undefined);}}/></label> :
         <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onPaste={length=>emit({kind:"paste",model:language,length})} onError={()=>setPlain(true)}/>}
       <Runs onRun={()=>emit({kind:"run",model:language})} event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
-      <Submission event={problem.event_id} account={account} language={language} source={sources[language]}/>
+      <Submission mark={attempt=>{
+        emit({kind:"submit",attempt,model:language});
+        const buffer=recorder.current;
+        return buffer?{session_id:buffer.id,last_ack:buffer.ack}:undefined;
+      }} event={problem.event_id} account={account} language={language} source={sources[language]}/>
       </>}
     </section></div>
   </>;

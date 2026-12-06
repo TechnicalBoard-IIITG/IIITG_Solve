@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Attempt = { body: string; key: string };
+type Attempt = { body: string; key: string; payload?:string };
 type Receipt = { id: string; received_at: string; state: string };
 
-export default function Submission({ event, account, language, source }: {
-  event: string; account: string; language: string; source: string
+export default function Submission({ event, account, language, source, mark }: {
+  event: string; account: string; language: string; source: string; mark:(key:string)=>{session_id:string;last_ack:number}|undefined
 }) {
   const storageKey = "iiitgsolve:pending:" + account + ":" + event;
   const attempt = useRef<Attempt | null>(null);
@@ -39,14 +39,19 @@ export default function Submission({ event, account, language, source }: {
         try { attempt.current = JSON.parse(sessionStorage.getItem(storageKey) || "null"); } catch {}
       }
       if (attempt.current?.body !== body) {
-        attempt.current = { body, key: crypto.randomUUID() };
+        const key=crypto.randomUUID();
+        const ref=mark(key);
+        const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));
+        const source_sha256=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+        const payload=ref?JSON.stringify({...JSON.parse(body),replay:{...ref,source_sha256}}):body;
+        attempt.current = { body, key, payload };
         try { sessionStorage.setItem(storageKey, JSON.stringify(attempt.current)); } catch {}
       }
       const me = await fetch("/api/v1/me", { cache: "no-store" });
       if (!me.ok) throw new Error("Sign in again to submit.");
       const { csrf } = await me.json();
       const response = await fetch("/api/v1/submissions", {
-        method: "POST", body, headers: {
+        method: "POST", body:attempt.current.payload??body, headers: {
           "Content-Type": "application/json", "X-CSRF-Token": csrf, "Idempotency-Key": attempt.current.key
         }
       });

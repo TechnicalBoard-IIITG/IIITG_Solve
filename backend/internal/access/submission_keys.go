@@ -6,11 +6,17 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"strconv"
+	"strings"
 )
 
 // Event IDs and keys have already been normalized; source cannot contain NUL.
 func (in submissionInput) digest() []byte {
-	sum := sha256.Sum256([]byte(in.EventID + "\x00" + in.Language + "\x00" + in.Source))
+	payload := in.EventID + "\x00" + in.Language + "\x00" + in.Source
+	if l := in.Replay; l != nil {
+		payload += "\x00" + strings.ToLower(l.Session) + "\x00" + strconv.FormatInt(l.Ack, 10)
+	}
+	sum := sha256.Sum256([]byte(payload))
 	return sum[:]
 }
 
