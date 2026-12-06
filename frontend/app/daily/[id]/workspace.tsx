@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import CodeEditor from "./editor";
 import Submission from "./submission";
+import Monitoring from "./monitoring";
 import Runs from "./runs";
 import styles from "./workspace.module.css";
 
@@ -11,6 +12,7 @@ type Problem = {event_id:string; title:string; statement:string; constraints:str
   limits:{time_ms:number;memory_mib:number;output_bytes:number}; examples:{input:string;expected:string}[]; starters:Record<string,string>};
 
 function Workspace({problem,account}:{problem:Problem;account:string}) {
+  const [session,setSession]=useState<{id:string;csrf:string}|null>(null);
   const [language,setLanguage]=useState("python");
   const [plain,setPlain]=useState(false);
   const draftKey="iiitgsolve:draft:"+account+":"+problem.event_id+":";
@@ -32,12 +34,14 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
       <p>{problem.limits.time_ms} ms · {problem.limits.memory_mib} MiB · {problem.limits.output_bytes} output bytes</p>
       {problem.examples.map((ex,i)=><section key={i}><h3>Example {i+1}</h3><strong>Input</strong><pre>{ex.input}</pre><strong>Expected output</strong><pre>{ex.expected}</pre></section>)}
     </section><section aria-label="Solution workspace"><h2>Solution</h2>
+      {!session ? <Monitoring event={problem.event_id} onStart={(id,csrf)=>setSession({id,csrf})}/> : <>
       <p><label>Language <select value={language} onChange={e=>setLanguage(e.target.value)}>{Object.keys(problem.starters).sort().map(k=><option key={k} value={k}>{k==="cpp"?"C++":"Python"}</option>)}</select></label></p>
       <p><label><input type="checkbox" checked={plain} onChange={e=>setPlain(e.target.checked)}/> Use plain-text editor</label></p>
       {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onChange={e=>change(e.target.value)}/></label> :
         <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onError={()=>setPlain(true)}/>}
       <Runs event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
       <Submission event={problem.event_id} account={account} language={language} source={sources[language]}/>
+      </>}
     </section></div>
   </>;
 }

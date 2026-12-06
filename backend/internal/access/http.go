@@ -52,6 +52,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			respond(w, result, err)
 		})
 	}
+	route("POST", "/replay/sessions", s.startReplay)
 	route("GET", "/event-notices", func(r *http.Request, t []byte) (any, error) { return s.notices(r.Context(), t) })
 	route("GET", "/events/{id}/window", func(r *http.Request, t []byte) (any, error) {
 		return s.windowStatus(r.Context(), t, chi.URLParam(r, "id"))
