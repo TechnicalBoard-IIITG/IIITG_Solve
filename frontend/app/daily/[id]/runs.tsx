@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
-type Props={event:string;language:string;source:string;examples:number};
-export default function Runs({event,language,source,examples}:Props){
+type Props={onRun:()=>void;event:string;language:string;source:string;examples:number};
+export default function Runs({onRun,event,language,source,examples}:Props){
   const [choice,setChoice]=useState("0");
   const [input,setInput]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   async function run(){
+    onRun();
     setBusy(true);setMessage("Sending run…");
     try {
       const me=await fetch("/api/v1/me",{cache:"no-store"});

@@ -3,12 +3,14 @@
 import { useEffect, useRef } from "react";
 import type { editor } from "monaco-editor";
 
-type Props={language:string; initial:string; onChange:(value:string)=>void; onError:()=>void};
-export default function CodeEditor({language, initial, onChange, onError}:Props) {
+import type {Change} from "./replay-events";
+
+type Props={language:string; initial:string; onChange:(value:string,changes:Change[],cause?:"undo"|"redo")=>void; onPaste:(length:number)=>void; onError:()=>void};
+export default function CodeEditor({language, initial, onChange, onPaste, onError}:Props) {
   const host=useRef<HTMLDivElement>(null);
   const start=useRef(initial);
-  const callbacks=useRef({onChange,onError});
-  callbacks.current={onChange,onError};
+  const callbacks=useRef({onChange,onPaste,onError});
+  callbacks.current={onChange,onPaste,onError};
   useEffect(()=>{
     let disposed=false;
     let widget:editor.IStandaloneCodeEditor|undefined;
@@ -20,7 +22,10 @@ export default function CodeEditor({language, initial, onChange, onError}:Props)
       self.MonacoEnvironment={getWorker:()=>new Worker(new URL("monaco-editor/editor/editor.worker.js",import.meta.url),{type:"module"})};
       widget=monaco.editor.create(host.current,{value:start.current,language,automaticLayout:true,minimap:{enabled:false},
         ariaLabel:"Solution code",tabFocusMode:true,scrollBeyondLastLine:false,fontSize:15});
-      widget.onDidChangeModelContent(()=>callbacks.current.onChange(widget!.getValue()));
+      widget.onDidChangeModelContent(e=>callbacks.current.onChange(widget!.getValue(),
+        e.changes.map(c=>({offset:c.rangeOffset,delete_length:c.rangeLength,text:c.text})),
+        e.isUndoing?"undo":e.isRedoing?"redo":undefined));
+      widget.onDidPaste(e=>callbacks.current.onPaste(widget!.getModel()!.getValueLengthInRange(e.range)));
     }
     load().catch(()=>{if(!disposed)callbacks.current.onError();});
     return ()=>{disposed=true;widget?.dispose();};

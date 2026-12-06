@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import CodeEditor from "./editor";
 import Submission from "./submission";
+import {plainChange,type Change,type Model,type ReplayEvent} from "./replay-events";
 import Monitoring from "./monitoring";
 import Runs from "./runs";
 import styles from "./workspace.module.css";
@@ -13,7 +14,7 @@ type Problem = {event_id:string; title:string; statement:string; constraints:str
 
 function Workspace({problem,account}:{problem:Problem;account:string}) {
   const [session,setSession]=useState<{id:string;csrf:string}|null>(null);
-  const [language,setLanguage]=useState("python");
+  const [language,setLanguage]=useState<Model>("python");
   const [plain,setPlain]=useState(false);
   const draftKey="iiitgsolve:draft:"+account+":"+problem.event_id+":";
   const [sources,setSources]=useState(()=>{
@@ -21,7 +22,27 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
     try { for(const lang of Object.keys(drafts)) drafts[lang]=sessionStorage.getItem(draftKey+lang)??drafts[lang]; } catch { /* Storage can be disabled. */ }
     return drafts;
   });
-  const change=(code:string)=>{
+  const sink=useRef<((event:ReplayEvent)=>void)|null>(null);
+  const currentSources=useRef(sources);
+  currentSources.current=sources;
+  const model=useRef(language);
+  model.current=language;
+  const emit=(event:ReplayEvent)=>sink.current?.(event);
+  useEffect(()=>{
+    if(!session)return;
+    const focus=()=>emit({kind:"focus"}),blur=()=>emit({kind:"blur"});
+    const visibility=()=>emit({kind:document.hidden?"hidden":"visible"});
+    const online=()=>emit({kind:"online"}),offline=()=>emit({kind:"offline"});
+    window.addEventListener("focus",focus);window.addEventListener("blur",blur);
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("online",online);window.addEventListener("offline",offline);
+    return ()=>{window.removeEventListener("focus",focus);window.removeEventListener("blur",blur);
+      document.removeEventListener("visibilitychange",visibility);
+      window.removeEventListener("online",online);window.removeEventListener("offline",offline);};
+  },[session]);
+  const change=(code:string,changes?:Change[],cause?:"undo"|"redo")=>{
+    emit({kind:"edit",model:language,changes:changes??plainChange(currentSources.current[language],code),cause});
+    currentSources.current={...currentSources.current,[language]:code};
     setSources(prev=>({...prev,[language]:code}));
     try{sessionStorage.setItem(draftKey+language,code);}catch{ /* Keep the in-memory draft. */ }
   };
@@ -35,11 +56,11 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
       {problem.examples.map((ex,i)=><section key={i}><h3>Example {i+1}</h3><strong>Input</strong><pre>{ex.input}</pre><strong>Expected output</strong><pre>{ex.expected}</pre></section>)}
     </section><section aria-label="Solution workspace"><h2>Solution</h2>
       {!session ? <Monitoring event={problem.event_id} onStart={(id,csrf)=>setSession({id,csrf})}/> : <>
-      <p><label>Language <select value={language} onChange={e=>setLanguage(e.target.value)}>{Object.keys(problem.starters).sort().map(k=><option key={k} value={k}>{k==="cpp"?"C++":"Python"}</option>)}</select></label></p>
+      <p><label>Language <select value={language} onChange={e=>{const next=e.target.value as Model;emit({kind:"language",model:next});setLanguage(next);}}>{Object.keys(problem.starters).sort().map(k=><option key={k} value={k}>{k==="cpp"?"C++":"Python"}</option>)}</select></label></p>
       <p><label><input type="checkbox" checked={plain} onChange={e=>setPlain(e.target.checked)}/> Use plain-text editor</label></p>
-      {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onChange={e=>change(e.target.value)}/></label> :
-        <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onError={()=>setPlain(true)}/>}
-      <Runs event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
+      {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onPaste={e=>emit({kind:"paste",model:language,length:e.clipboardData.getData("text").length})} onChange={e=>{const input=e.nativeEvent as InputEvent;change(e.target.value,undefined,input.inputType==="historyUndo"?"undo":input.inputType==="historyRedo"?"redo":undefined);}}/></label> :
+        <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onPaste={length=>emit({kind:"paste",model:language,length})} onError={()=>setPlain(true)}/>}
+      <Runs onRun={()=>emit({kind:"run",model:language})} event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
       <Submission event={problem.event_id} account={account} language={language} source={sources[language]}/>
       </>}
     </section></div>
