@@ -17,6 +17,9 @@ type caseTransition struct {
 }
 
 var caseActions = map[string]caseTransition{
+	"appeal":   {[]string{"disqualified"}, "appealed", true},
+	"uphold":   {[]string{"appealed"}, "upheld", false},
+	"overturn": {[]string{"appealed"}, "overturned", false},
 	"notify":   {[]string{"review"}, "notified", false},
 	"respond":  {[]string{"notified"}, "responded", true},
 	"clear":    {[]string{"notified", "responded"}, "cleared", false},
@@ -51,6 +54,17 @@ func (s Service) caseAction(r *http.Request, t []byte) (any, error) {
 		}
 		if !slices.Contains(rule.from, state) {
 			return nil, conflict
+		}
+		if in.Action == "uphold" || in.Action == "overturn" {
+			var participated bool
+			err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM integrity_entries WHERE case_id=$1 AND actor_id=$2)
+ OR EXISTS(SELECT FROM audit_logs WHERE target_type='integrity_case' AND target_id=$1 AND actor_id=$2 AND action='integrity.compare')`, id, a.id).Scan(&participated)
+			if err != nil {
+				return nil, err
+			}
+			if participated || opener == a.id {
+				return nil, forbidden
+			}
 		}
 		next := rule.to
 		if next == "" {

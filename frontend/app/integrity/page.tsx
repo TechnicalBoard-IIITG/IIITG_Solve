@@ -3,9 +3,9 @@ import {useState,useEffect} from "react";
 
 type Case = {id:string;submission_id:string;reason:string;state:string;history:{kind:string;note:string}[]};
 const staffActions:Record<string,string[]> = {
- review:["evidence","notify"], notified:["evidence","clear"], responded:["evidence","clear"],
+ appealed:["uphold","overturn"], review:["evidence","notify"], notified:["evidence","clear"], responded:["evidence","clear"],
 };
-const studentActions:Record<string,string[]> = {notified:["respond"]};
+const studentActions:Record<string,string[]> = {notified:["respond"],disqualified:["appeal"]};
 
 export default function Integrity(){
  const [staff,setStaff]=useState(false),[csrf,setCsrf]=useState("");
