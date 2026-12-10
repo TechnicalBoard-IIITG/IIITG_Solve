@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -13,6 +15,7 @@ type championshipRequest struct {
 	Division  string
 	Version   int
 	Recipient string
+	Note      string
 	Reference string
 }
 
@@ -85,5 +88,73 @@ func readMonth(ctx context.Context, tx *sql.Tx, a actor, in championshipRequest)
 	var data json.RawMessage
 	err := tx.QueryRowContext(ctx, `SELECT coalesce(json_agg(q ORDER BY version DESC),'[]') FROM
  (SELECT id,version,created_at,rows FROM championship_snapshots WHERE month=$1 AND division=$2 AND ($3=0 OR version=$3))q`, in.Month, in.Division, in.Version).Scan(&data)
+	return data, err
+}
+
+func rehearsalAction(action string) championshipOp {
+	return func(ctx context.Context, tx *sql.Tx, a actor, in championshipRequest) (any, error) {
+		if !uuidPattern.MatchString(in.Recipient) || in.Version < 1 {
+			return nil, invalid
+		}
+		if in.Recipient == a.id {
+			return nil, forbidden
+		}
+		if err := lockMonth(ctx, tx, in); err != nil {
+			return nil, err
+		}
+		if _, err := tx.ExecContext(ctx, "SELECT lock_rehearsal_policy()"); err != nil {
+			return nil, err
+		}
+		var snapshot string
+		var amount int64
+		err := tx.QueryRowContext(ctx, `SELECT s.id,p.amount_paise FROM championship_snapshots s JOIN rehearsal_allocations p ON p.snapshot_id=s.id
+ WHERE s.month=$1 AND s.division=$2 AND s.version=$3 AND p.owner_id=$4 AND p.amount_paise>0 AND NOT championship_conflict($1,$2,$5)
+ AND s.rows=championship_rows($1,$2) AND NOT EXISTS(SELECT FROM championship_snapshots n WHERE n.month=s.month AND n.division=s.division AND n.version>s.version)`,
+			in.Month, in.Division, in.Version, in.Recipient, a.id).Scan(&snapshot, &amount)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, conflict
+		}
+		if err != nil {
+			return nil, err
+		}
+		var res sql.Result
+		switch action {
+		case "verify":
+			if !validReason(in.Note) {
+				return nil, invalid
+			}
+			res, err = tx.ExecContext(ctx, `INSERT INTO finalist_reviews VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING`, snapshot, in.Recipient, a.id, in.Note)
+		case "approve":
+			res, err = tx.ExecContext(ctx, `INSERT INTO rehearsal_approvals SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT FROM finalist_reviews
+ WHERE snapshot_id=$1 AND recipient=$2) ON CONFLICT DO NOTHING`, snapshot, in.Recipient, a.id, amount)
+		case "record":
+			if strings.TrimSpace(in.Reference) == "" || len(in.Reference) > 100 {
+				return nil, invalid
+			}
+			res, err = tx.ExecContext(ctx, `INSERT INTO rehearsal_payouts(month,division,snapshot_id,recipient,amount_paise,external_reference,recorded_by)
+ SELECT $1,$2,$3,$4,$5,$6,$7 WHERE (SELECT count(*) FROM rehearsal_approvals p WHERE p.snapshot_id=$3 AND p.recipient=$4
+ AND p.amount_paise=$5 AND NOT championship_conflict($1,$2,p.approver)
+ AND EXISTS(SELECT FROM user_roles u JOIN role_permissions rp USING(role) WHERE u.user_id=p.approver AND rp.permission='prize.approve'))>=2
+ ON CONFLICT DO NOTHING`, in.Month, in.Division, snapshot, in.Recipient, amount, in.Reference, a.id)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return nil, err
+		} else if n != 1 {
+			return nil, conflict
+		}
+		return map[string]any{"simulation": true, "amount_paise": amount}, record(ctx, tx, a, "rehearsal."+action, "snapshot", snapshot, "", in.Recipient, "prize_rehearsal")
+	}
+}
+
+func rehearsalList(ctx context.Context, tx *sql.Tx, a actor, in championshipRequest) (any, error) {
+	var data json.RawMessage
+	err := tx.QueryRowContext(ctx, `SELECT coalesce(json_agg(q ORDER BY rank,owner_id),'[]') FROM
+ (SELECT p.*,s.version,EXISTS(SELECT FROM finalist_reviews f WHERE f.snapshot_id=s.id AND f.recipient=p.owner_id) AS verified,
+ (SELECT count(*) FROM rehearsal_approvals a WHERE a.snapshot_id=s.id AND a.recipient=p.owner_id AND a.amount_paise=p.amount_paise) AS approvals,
+ (SELECT external_reference FROM rehearsal_payouts r WHERE r.snapshot_id=s.id AND r.recipient=p.owner_id) AS rehearsal_reference
+ FROM rehearsal_allocations p JOIN championship_snapshots s ON s.id=p.snapshot_id WHERE s.month=$1 AND s.division=$2 AND s.version=$3)q`, in.Month, in.Division, in.Version).Scan(&data)
 	return data, err
 }

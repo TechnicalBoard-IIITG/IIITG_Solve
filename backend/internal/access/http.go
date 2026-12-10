@@ -88,6 +88,10 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	route("POST", "/admin/championship/check", s.championshipRoute("event.manage", monthCheck))
 	route("POST", "/admin/championship/freeze", s.championshipRoute("event.manage", freezeMonth))
 	route("POST", "/admin/championship/snapshots", s.championshipRoute("event.manage", readMonth))
+	route("POST", "/admin/championship/allocations", s.championshipRoute("prize.approve", rehearsalList))
+	route("POST", "/admin/championship/verify", s.championshipRoute("integrity.review", rehearsalAction("verify")))
+	route("POST", "/admin/championship/approve", s.championshipRoute("prize.approve", rehearsalAction("approve")))
+	route("POST", "/admin/championship/record", s.championshipRoute("prize.approve", rehearsalAction("record")))
 	boardSnapshot := func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) }
 	receiptSnapshot := func(r *http.Request, t []byte) (any, error) {
 		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))

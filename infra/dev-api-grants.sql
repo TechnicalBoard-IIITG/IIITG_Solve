@@ -76,4 +76,6 @@ GRANT SELECT ON championship_net,championship_awards TO iiitgsolve_api;
 GRANT SELECT,INSERT ON championship_snapshots TO iiitgsolve_api;
 GRANT EXECUTE ON FUNCTION lock_championship_inputs() TO iiitgsolve_api;
 GRANT SELECT ON rehearsal_allocations TO iiitgsolve_api;
+GRANT SELECT,INSERT ON finalist_reviews,rehearsal_approvals,rehearsal_payouts TO iiitgsolve_api;
+GRANT EXECUTE ON FUNCTION lock_rehearsal_policy() TO iiitgsolve_api;
 COMMIT;
