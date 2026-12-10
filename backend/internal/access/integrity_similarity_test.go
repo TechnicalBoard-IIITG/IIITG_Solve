@@ -12,3 +12,12 @@ func TestStarterExcluded(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestRenamedLoop(t *testing.T) {
+	a := "for index in values: total += index * index"
+	b := "for item in inputs: answer += item * item"
+	got := overlap(a, b, "")
+	if got["shared"] == 0 || got["shared"] != got["left"] || got["shared"] != got["right"] {
+		t.Fatal(got)
+	}
+}

@@ -11,6 +11,7 @@ const studentActions:Record<string,string[]> = {notified:["respond"],disqualifie
 export default function Integrity(){
  const [staff,setStaff]=useState(false),[csrf,setCsrf]=useState("");
  const [cases,setCases]=useState<Case[]>([]),[personal,setPersonal]=useState<Case[]>([]);
+ const [evidence,setEvidence]=useState<{id:string;source:string;session_id:string}|null>(null);
  const [message,setMessage]=useState(""),[busy,setBusy]=useState(true);
  async function request(path:string,body?:unknown){
   const res=await fetch("/api/v1/"+path,{cache:"no-store",method:body?"POST":"GET",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:body?JSON.stringify(body):undefined});
@@ -41,6 +42,8 @@ export default function Integrity(){
     <label>Action <select name="action">{actions.map(action=><option key={action}>{action}</option>)}</select></label>{" "}
     <label>Statement <textarea name="note" required maxLength={500}/></label>{" "}<button disabled={busy}>Record action</button>
    </form>}
+   {reviewer && <button disabled={busy} onClick={async()=>{try{setEvidence({id:item.id,...await request("admin/integrity/"+item.id+"/evidence")});}catch(e){setMessage(e instanceof Error?e.message:"Request failed.");}}}>Read submitted source</button>}
+   {evidence?.id===item.id && <details open><summary>Submitted source</summary><pre>{evidence.source}</pre>{evidence.session_id && <p><a href="/replay-review">Review replay or place a hold</a> · {evidence.session_id}</p>}</details>}
    {reviewer && <form onSubmit={e=>{e.preventDefault();void save("admin/integrity/"+item.id+"/compare",Object.fromEntries(new FormData(e.currentTarget)),true);}}>
     <label>Comparison receipt <input name="submission_id" required/></label> <button disabled={busy}>Compare sources</button>
    </form>}

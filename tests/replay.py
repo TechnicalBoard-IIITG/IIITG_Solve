@@ -105,6 +105,8 @@ def check():
         f"{reviewer.id}|replay_session|replay.read|{seq}|integrity_review" for seq in (3, 2, 4, 6, 8)
     ]
 
+    from integrity import check as check_integrity
+    check_integrity(owner, receipt["id"])
     verify_retention(owner, reviewer, target, sid, expired_sid, receipt["id"], path, initial, key)
     print("Passed replay reconstruction, delayed upload, reviewer access, audit, holds and expiry checks")
 

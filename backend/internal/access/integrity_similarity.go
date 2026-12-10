@@ -7,7 +7,10 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"iiitgsolve/backend/internal/problems"
@@ -15,8 +18,17 @@ import (
 
 var sourceToken = regexp.MustCompile(`[\pL_][\pL\pN_]*|\d+|[^\s]`)
 
+// Keep control flow and operators while making local variable names comparable.
+var comparisonKeywords = strings.Fields("if else elif while for in range return def class and or not break continue try except raise with as import from int float double char bool void long short unsigned auto const struct vector string namespace using switch case do new delete public private true false None True False")
+
 func fingerprints(source string) map[string]bool {
 	tokens := sourceToken.FindAllString(source, -1)
+	for i, token := range tokens {
+		first, _ := utf8.DecodeRuneInString(token)
+		if (unicode.IsLetter(first) || first == '_') && !slices.Contains(comparisonKeywords, token) {
+			tokens[i] = "<identifier>"
+		}
+	}
 	result := map[string]bool{}
 	for i := 5; i <= len(tokens); i++ {
 		result[strings.Join(tokens[i-5:i], " ")] = true
