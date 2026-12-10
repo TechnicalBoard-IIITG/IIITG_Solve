@@ -11,6 +11,8 @@ import (
 func (s Service) integrityRoutes(route func(string, string, endpoint)) {
 	route("GET", "/admin/integrity", s.caseList)
 	route("POST", "/admin/integrity", s.openCase)
+	route("POST", "/integrity/{id}/actions", s.caseAction)
+	route("POST", "/admin/integrity/{id}/compare", s.compareCase)
 }
 
 func (s Service) caseList(r *http.Request, t []byte) (any, error) {
