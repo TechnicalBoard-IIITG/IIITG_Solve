@@ -22,7 +22,7 @@ var uuidPattern = regexp.MustCompile("^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]
 func (s Service) Register(r chi.Router, credentials Credentials) {
 	route := func(method, path string, action endpoint) {
 		r.MethodFunc(method, path, func(w http.ResponseWriter, r *http.Request) {
-			if strings.HasPrefix(path, "/admin/replay") {
+			if strings.HasPrefix(path, "/admin/replay") || strings.Contains(path, "/integrity") {
 				w.Header().Set("Cache-Control", "private, no-store")
 			}
 			session, csrfOK := credentials(r)
@@ -84,6 +84,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		return s.incident(r.Context(), t, chi.URLParam(r, "id"), in)
 	})
 	s.questionRoutes(route)
+	s.integrityRoutes(route)
 	boardSnapshot := func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) }
 	receiptSnapshot := func(r *http.Request, t []byte) (any, error) {
 		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))

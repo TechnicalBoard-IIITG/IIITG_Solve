@@ -70,4 +70,6 @@ GRANT SELECT ON replay_sessions, replay_holds, event_targets, event_operations T
 GRANT UPDATE(purge_started_at,purged_at,models,stored_bytes) ON replay_sessions TO iiitgsolve_scheduler;
 GRANT SELECT(session_id), DELETE ON replay_batches,replay_markers,replay_checkpoints TO iiitgsolve_scheduler;
 GRANT INSERT ON audit_logs TO iiitgsolve_scheduler;
+GRANT SELECT,INSERT,UPDATE(state) ON integrity_cases TO iiitgsolve_api;
+GRANT SELECT,INSERT ON integrity_entries TO iiitgsolve_api;
 COMMIT;
