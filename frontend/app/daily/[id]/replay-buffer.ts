@@ -14,7 +14,11 @@ export class ReplayBuffer {
  private timer:ReturnType<typeof setInterval>|undefined;
  private key:string;
  private cacheBytes=0;
- constructor(readonly id:string,account:string,private csrf:string){
+ readonly id:string;
+ private csrf:string;
+ constructor(id:string,account:string,csrf:string){
+   this.id=id;
+   this.csrf=csrf;
    this.key=prefix+account+":"+id;
    this.state={ack:0,next:1,batches:[],sealed:false};
    try{const saved=sessionStorage.getItem(this.key);if(saved)this.state=JSON.parse(saved);}catch{}

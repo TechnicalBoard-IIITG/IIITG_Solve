@@ -104,35 +104,41 @@ func (b Batch) Reconstruct(models map[string]string, gap bool) ([]Marker, bool) 
 	}
 	var markers []Marker
 	for _, e := range b.Events {
-		switch e.Kind {
-		case "gap":
-			clear(models)
-			gap = true
-		case "snapshot":
-			models[e.Model] = *e.Source
-		case "edit":
-			src, known := models[e.Model]
-			if known {
-				src, known = apply(src, e.Changes)
-			}
-			if known {
-				models[e.Model] = src
-			} else {
-				delete(models, e.Model)
-				gap = true
-			}
-		case "submit":
-			m := Marker{Attempt: e.Attempt, Model: e.Model, Seq: e.Seq}
-			if src, ok := models[e.Model]; ok {
-				sum := sha256.Sum256([]byte(src))
-				m.Digest = sum[:]
-			} else {
-				gap = true
-			}
-			markers = append(markers, m)
+		marker, incomplete := e.reconstruct(models)
+		gap = gap || incomplete
+		if marker != nil {
+			markers = append(markers, *marker)
 		}
 	}
 	return markers, gap
+}
+
+func (e Event) reconstruct(models map[string]string) (*Marker, bool) {
+	switch e.Kind {
+	case "gap":
+		clear(models)
+		return nil, true
+	case "snapshot":
+		models[e.Model] = *e.Source
+	case "edit":
+		src, known := models[e.Model]
+		if known {
+			src, known = apply(src, e.Changes)
+		}
+		if !known {
+			delete(models, e.Model)
+			return nil, true
+		}
+		models[e.Model] = src
+	case "submit":
+		marker := &Marker{Attempt: e.Attempt, Model: e.Model, Seq: e.Seq}
+		if src, ok := models[e.Model]; ok {
+			sum := sha256.Sum256([]byte(src))
+			marker.Digest = sum[:]
+		}
+		return marker, marker.Digest == nil
+	}
+	return nil, false
 }
 
 func (b Batch) Canonical() ([]byte, error) { return json.Marshal(b) }

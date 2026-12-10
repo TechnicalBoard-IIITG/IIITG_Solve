@@ -11,6 +11,7 @@ export default function SignIn() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mayOpenBank, setMayOpenBank] = useState(false);
   const [maySchedule,setMaySchedule]=useState(false);
+  const [mayReviewReplays, setMayReviewReplays] = useState(false);
   const [daily,setDaily]=useState<{event_id:string;title:string}|null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -27,7 +28,8 @@ export default function SignIn() {
       const { permissions,id } = await access.json();setAccount(id);
       setMayOpenBank(permissions.includes("problem.author") || permissions.includes("problem.review"));
       setMaySchedule(permissions.includes("event.manage"));
-    } else {setMayOpenBank(false);setMaySchedule(false);}
+      setMayReviewReplays(permissions.includes("integrity.review"));
+    } else {setMayOpenBank(false);setMaySchedule(false);setMayReviewReplays(false);}
     const today=await fetch("/api/v1/potd/today",{cache:"no-store"});
     const event=today.ok ? await today.json() : null;
     setDaily(event?.state==="open" ? event : null);
@@ -73,6 +75,7 @@ export default function SignIn() {
     {profile && mayOpenBank && <p><a href="/problems">Open private problem bank</a></p>}
     {profile && maySchedule && <p><a href="/daily-schedule">Manage daily schedule</a></p>}
     {maySchedule && <p><a href="/event-operations">Manage event incidents and future policies</a></p>}
+    {profile && mayReviewReplays && <p><a href="/replay-review">Review editor recordings</a></p>}
     {profile && <EventNotices/>}
     {profile && daily && <p>Today’s problem · <a href={"/daily/"+daily.event_id}>{daily.title}</a></p>}
     <p role="status">{message}</p>

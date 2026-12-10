@@ -32,7 +32,7 @@ func (s Service) startReplay(r *http.Request, t []byte) (any, error) {
 			return nil, err
 		}
 		var seq int64
-		err = tx.QueryRowContext(ctx, `SELECT last_seq FROM replay_sessions WHERE id=$1 AND owner_id=$2 AND target_id=$3 AND version_id=$4`, in.ID, a.id, in.EventID, target.activeVersion).Scan(&seq)
+		err = tx.QueryRowContext(ctx, `SELECT last_seq FROM replay_sessions WHERE id=$1 AND owner_id=$2 AND target_id=$3 AND version_id=$4 AND purge_started_at IS NULL`, in.ID, a.id, in.EventID, target.activeVersion).Scan(&seq)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, conflict
 		}

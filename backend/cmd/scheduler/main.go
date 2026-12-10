@@ -3,12 +3,17 @@ package main
 import (
 	"context"
 	"database/sql"
-	_ "github.com/lib/pq"
 	"log"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
+
+	_ "github.com/lib/pq"
+
+	"iiitgsolve/backend/internal/problems"
+	"iiitgsolve/backend/internal/replay"
 )
 
 func main() {
@@ -19,6 +24,27 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+	days, store := retentionConfig()
+	if len(os.Args) == 2 && os.Args[1] == "--purge-replay-once" {
+		if store == nil {
+			log.Fatal("REPLAY_RETENTION_DAYS is required")
+		}
+		if err := expireReplay(ctx, db, days, store); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if store != nil {
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			runReplayRetention(ctx, db, days, store)
+		}()
+		defer func() {
+			stop()
+			<-done
+		}()
+	}
 	ticker := time.NewTicker(15 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -41,4 +67,48 @@ func main() {
 		case <-ticker.C:
 		}
 	}
+}
+
+func retentionConfig() (int, *problems.Store) {
+	value := os.Getenv("REPLAY_RETENTION_DAYS")
+	if value == "" {
+		return 0, nil
+	}
+	days, err := strconv.Atoi(value)
+	if err != nil || days < 1 || days > 3650 {
+		log.Fatal("REPLAY_RETENTION_DAYS must be between 1 and 3650")
+	}
+	store, err := problems.NewStore(os.Getenv("S3_ENDPOINT"), os.Getenv("S3_BUCKET"), os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), os.Getenv("S3_LOCAL_HTTP") != "true")
+	if err != nil {
+		log.Fatal(err)
+	}
+	return days, store
+}
+
+func runReplayRetention(ctx context.Context, db *sql.DB, days int, store *problems.Store) {
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		if err := expireReplay(ctx, db, days, store); err != nil && ctx.Err() == nil {
+			log.Printf("replay expiry: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func expireReplay(ctx context.Context, db *sql.DB, days int, store *problems.Store) error {
+	pass, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	// Bound work per scheduler pass while allowing small recordings to drain.
+	for range 20 {
+		expired, err := replay.Expire(pass, db, days, store.DeleteReplay)
+		if err != nil || !expired {
+			return err
+		}
+	}
+	return nil
 }

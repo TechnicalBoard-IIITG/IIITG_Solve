@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -21,6 +22,9 @@ var uuidPattern = regexp.MustCompile("^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]
 func (s Service) Register(r chi.Router, credentials Credentials) {
 	route := func(method, path string, action endpoint) {
 		r.MethodFunc(method, path, func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(path, "/admin/replay") {
+				w.Header().Set("Cache-Control", "private, no-store")
+			}
 			session, csrfOK := credentials(r)
 			if len(session) == 0 {
 				respond(w, nil, unavailable)
@@ -57,6 +61,9 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	}
 	route("POST", "/replay/{id}/batches", s.replayBatch)
 	route("POST", "/replay/sessions", s.startReplay)
+	route("GET", "/admin/replay", s.replayReviewList)
+	route("GET", "/admin/replay/{id}", s.reviewReplay)
+	route("POST", "/admin/replay/{id}/hold", s.replayHold)
 	route("GET", "/event-notices", func(r *http.Request, t []byte) (any, error) { return s.notices(r.Context(), t) })
 	route("GET", "/events/{id}/window", func(r *http.Request, t []byte) (any, error) {
 		return s.windowStatus(r.Context(), t, chi.URLParam(r, "id"))

@@ -47,7 +47,7 @@ func (s Service) submit(ctx context.Context, token []byte, key string, in submis
 		}
 		if l := in.Replay; l != nil {
 			res, err := tx.ExecContext(ctx, `INSERT INTO submission_replays(submission_id,session_id,owner_id,target_id,last_ack)
- SELECT $1,id,owner_id,target_id,$5 FROM replay_sessions rs WHERE id=$2 AND owner_id=$3 AND target_id=$4
+ SELECT $1,id,owner_id,target_id,$5 FROM replay_sessions rs WHERE id=$2 AND owner_id=$3 AND target_id=$4 AND purge_started_at IS NULL
  AND ($5::bigint=0 OR EXISTS(SELECT FROM replay_batches WHERE session_id=rs.id AND last_seq=$5))`, id, l.Session, a.id, in.EventID, l.Ack)
 			if err != nil {
 				return nil, err
