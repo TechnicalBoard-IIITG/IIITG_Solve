@@ -17,13 +17,17 @@ type caseTransition struct {
 }
 
 var caseActions = map[string]caseTransition{
-	"appeal":   {[]string{"disqualified"}, "appealed", true},
-	"uphold":   {[]string{"appealed"}, "upheld", false},
-	"overturn": {[]string{"appealed"}, "overturned", false},
-	"notify":   {[]string{"review"}, "notified", false},
-	"respond":  {[]string{"notified"}, "responded", true},
-	"clear":    {[]string{"notified", "responded"}, "cleared", false},
-	"evidence": {[]string{"review", "notified", "responded"}, "", false},
+	"propose_disqualification": {[]string{"responded"}, "awaiting_approval", false},
+	"approve_disqualification": {[]string{"awaiting_approval"}, "disqualified", false},
+	"decline_disqualification": {[]string{"awaiting_approval"}, "cleared", false},
+	"finalist_check":           {[]string{"review", "notified", "responded"}, "", false},
+	"appeal":                   {[]string{"disqualified"}, "appealed", true},
+	"uphold":                   {[]string{"appealed"}, "upheld", false},
+	"overturn":                 {[]string{"appealed"}, "overturned", false},
+	"notify":                   {[]string{"review"}, "notified", false},
+	"respond":                  {[]string{"notified"}, "responded", true},
+	"clear":                    {[]string{"notified", "responded"}, "cleared", false},
+	"evidence":                 {[]string{"review", "notified", "responded"}, "", false},
 }
 
 func (s Service) caseAction(r *http.Request, t []byte) (any, error) {
@@ -54,6 +58,24 @@ func (s Service) caseAction(r *http.Request, t []byte) (any, error) {
 		}
 		if !slices.Contains(rule.from, state) {
 			return nil, conflict
+		}
+		if in.Action == "propose_disqualification" {
+			var documented bool
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM integrity_entries WHERE case_id=$1 AND kind='evidence')", id).Scan(&documented); err != nil {
+				return nil, err
+			}
+			if !documented {
+				return nil, conflict
+			}
+		}
+		if state == "awaiting_approval" {
+			var proposer string
+			if err := tx.QueryRowContext(ctx, "SELECT actor_id FROM integrity_entries WHERE case_id=$1 AND kind='propose_disqualification'", id).Scan(&proposer); err != nil {
+				return nil, err
+			}
+			if proposer == a.id {
+				return nil, forbidden
+			}
 		}
 		if in.Action == "uphold" || in.Action == "overturn" {
 			var participated bool

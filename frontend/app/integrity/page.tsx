@@ -3,7 +3,8 @@ import {useState,useEffect} from "react";
 
 type Case = {id:string;submission_id:string;reason:string;state:string;history:{kind:string;note:string}[]};
 const staffActions:Record<string,string[]> = {
- appealed:["uphold","overturn"], review:["evidence","notify"], notified:["evidence","clear"], responded:["evidence","clear"],
+ appealed:["uphold","overturn"], review:["evidence","finalist_check","notify"], notified:["evidence","finalist_check","clear"], responded:["evidence","finalist_check","clear","propose_disqualification"],
+ awaiting_approval:["approve_disqualification","decline_disqualification"],
 };
 const studentActions:Record<string,string[]> = {notified:["respond"],disqualified:["appeal"]};
 
@@ -35,6 +36,7 @@ export default function Integrity(){
   const actions=(reviewer?staffActions:studentActions)[item.state]??[];
   return <article key={item.id}><h3>{item.reason}</h3><p>Receipt {item.submission_id} · {item.state}</p>
    <ol>{item.history.map((entry,i)=><li key={i}>{entry.kind} · {entry.note}</li>)}</ol>
+   {reviewer && actions.includes("finalist_check") && <p>For a supervised finalist check, record the task, explanation of the algorithm, handling of edge cases, accommodations offered and outcome.</p>}
    {actions.length>0 && <form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void save("integrity/"+item.id+"/actions",Object.fromEntries(data));}}>
     <label>Action <select name="action">{actions.map(action=><option key={action}>{action}</option>)}</select></label>{" "}
     <label>Statement <textarea name="note" required maxLength={500}/></label>{" "}<button disabled={busy}>Record action</button>
