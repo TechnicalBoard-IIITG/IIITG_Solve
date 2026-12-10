@@ -72,4 +72,5 @@ GRANT SELECT(session_id), DELETE ON replay_batches,replay_markers,replay_checkpo
 GRANT INSERT ON audit_logs TO iiitgsolve_scheduler;
 GRANT SELECT,INSERT,UPDATE(state) ON integrity_cases TO iiitgsolve_api;
 GRANT SELECT,INSERT ON integrity_entries TO iiitgsolve_api;
+GRANT SELECT ON championship_net,championship_awards TO iiitgsolve_api;
 COMMIT;
