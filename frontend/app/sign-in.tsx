@@ -76,6 +76,7 @@ export default function SignIn() {
     {profile && maySchedule && <p><a href="/daily-schedule">Manage daily schedule</a></p>}
     {maySchedule && <p><a href="/event-operations">Manage event incidents and future policies</a></p>}
     {profile && mayReviewReplays && <p><a href="/replay-review">Review editor recordings</a></p>}
+    {profile && <p><a href="/integrity">Integrity cases and notices</a></p>}
     {profile && <EventNotices/>}
     {profile && daily && <p>Today’s problem · <a href={"/daily/"+daily.event_id}>{daily.title}</a></p>}
     <p role="status">{message}</p>

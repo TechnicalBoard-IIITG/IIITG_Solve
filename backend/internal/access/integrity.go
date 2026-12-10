@@ -10,16 +10,26 @@ import (
 
 func (s Service) integrityRoutes(route func(string, string, endpoint)) {
 	route("GET", "/admin/integrity", s.caseList)
+	route("GET", "/integrity", s.caseList)
 	route("POST", "/admin/integrity", s.openCase)
 	route("POST", "/integrity/{id}/actions", s.caseAction)
 	route("POST", "/admin/integrity/{id}/compare", s.compareCase)
 }
 
 func (s Service) caseList(r *http.Request, t []byte) (any, error) {
-	return s.run(r.Context(), t, "integrity.review", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
+	staff := r.URL.Path == "/api/v1/admin/integrity" || r.URL.Path == "/admin/integrity"
+	permission := ""
+	if staff {
+		permission = "integrity.review"
+	}
+	return s.run(r.Context(), t, permission, false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
 		var data json.RawMessage
 		err := tx.QueryRowContext(ctx, `SELECT coalesce(json_agg(q ORDER BY opened_at DESC),'[]') FROM
- (SELECT id,submission_id,reason,state,opened_at FROM integrity_cases)q`).Scan(&data)
+ (SELECT c.id,c.submission_id,c.reason,c.state,c.opened_at,
+ (SELECT coalesce(json_agg(json_build_object('kind',e.kind,'note',e.note) ORDER BY e.id),'[]')
+ FROM integrity_entries e WHERE e.case_id=c.id AND ($1 OR e.kind NOT IN ('evidence','finalist_check'))) AS history
+ FROM integrity_cases c JOIN submissions s ON s.id=c.submission_id
+ WHERE ($1 AND s.owner_id<>$2) OR (NOT $1 AND s.owner_id=$2 AND c.state<>'review'))q`, staff, a.id).Scan(&data)
 		return data, err
 	})
 }

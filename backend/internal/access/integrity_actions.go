@@ -17,6 +17,9 @@ type caseTransition struct {
 }
 
 var caseActions = map[string]caseTransition{
+	"notify":   {[]string{"review"}, "notified", false},
+	"respond":  {[]string{"notified"}, "responded", true},
+	"clear":    {[]string{"notified", "responded"}, "cleared", false},
 	"evidence": {[]string{"review", "notified", "responded"}, "", false},
 }
 
