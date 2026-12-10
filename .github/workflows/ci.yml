@@ -66,6 +66,8 @@ jobs:
           python3 tests/replay.py
       - name: Verify incident recovery, corrected generations and score reversals
         run: python3 tests/incidents.py
+      - name: Verify month closure, ties and rehearsal payout gates
+        run: python3 tests/championship.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

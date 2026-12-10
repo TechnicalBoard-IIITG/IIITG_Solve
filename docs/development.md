@@ -71,6 +71,12 @@ Signed-in students can open **Monthly division standings** from their account. `
 
 `GET /api/v1/standings/live` and the owner-only `GET /api/v1/submissions/{id}/live` return server-sent events. Each connection begins with a complete snapshot. The server checks authorization and reads PostgreSQL every three seconds, sending changes or a heartbeat. A terminal verdict closes its stream. The board can recover from missed updates by reconnecting. On the disposable test stack, run `python tests/standings.py` after the worker recovery check described in the [judging guide](judging.md).
 
+## Championship closure and prize rehearsals
+
+Staff can open **Championship closure and prize rehearsal** from the account page. Coordinators check a past IST month and division for open events, queued judging, unresolved cases and ledger discrepancies. Freeze takes the most recent snapshot version, starting at zero. A correction that changes the standings creates the next version. Earlier versions remain available. A confirmed disqualification excludes the affected student's solve for the case's event problem from championship rankings.
+
+The development database starts with an empty rehearsal prize policy. For synthetic tests, the database operator inserts per-place amounts in paise into `rehearsal_prize_policy`. Tied finalists split the pool for their occupied places equally. A fractional paise split or advance-access conflict blocks that allocation. An integrity reviewer records a supervised finalist check. Two distinct authorised prize approvers approve the amount for that version, then a prize approver records an external test reference. An existing reference for a recipient prevents a second recorded payment for the same month and division across corrections. All award operations are simulations. Run `python3 tests/championship.py` on the disposable development stack to exercise the workflow.
+
 ## Ranked editor replay
 
 The daily and contest editors show monitoring notice version 1. Acceptance opens an owner-bound replay session for the exact target and active version. The editor stores pending batches in tab-local session storage and retries uploads after reconnect. Returning to the student account page also drains remaining uploads. The browser keeps a bounded buffer, records explicit gaps under pressure and periodically sends fresh model snapshots.

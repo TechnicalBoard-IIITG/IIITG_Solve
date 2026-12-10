@@ -39,7 +39,9 @@ func (s Service) championshipRoute(permission string, op championshipOp) endpoin
 
 func monthCheck(ctx context.Context, tx *sql.Tx, a actor, in championshipRequest) (any, error) {
 	var data json.RawMessage
-	err := tx.QueryRowContext(ctx, "SELECT coalesce(json_agg(reason),'[]') FROM championship_blockers($1,$2)", in.Month, in.Division).Scan(&data)
+	err := tx.QueryRowContext(ctx, `SELECT coalesce(json_agg(reason),'[]') FROM
+ (SELECT reason FROM championship_blockers($1,$2)
+ UNION ALL SELECT 'ledger_mismatch' WHERE NOT championship_balanced($1,$2)) blockers`, in.Month, in.Division).Scan(&data)
 	return data, err
 }
 
