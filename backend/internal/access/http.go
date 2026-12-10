@@ -85,6 +85,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	})
 	s.questionRoutes(route)
 	s.integrityRoutes(route)
+	route("POST", "/admin/championship/check", s.championshipRoute("event.manage", monthCheck))
 	boardSnapshot := func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) }
 	receiptSnapshot := func(r *http.Request, t []byte) (any, error) {
 		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))
