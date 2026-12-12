@@ -56,6 +56,13 @@ jobs:
           docker compose -f compose.yaml -f tests/judge.compose.yaml build judge-check
           docker compose -f compose.yaml -f tests/judge.compose.yaml run --rm judge-check
           test "$(docker compose exec -T db psql -U iiitgsolve_dev -Atc 'SELECT state FROM submissions' -d iiitgsolve)" = "AC"
+      - name: Verify the student and coordinator portals on a separate fixture database
+        run: |
+          docker compose exec -T db createdb -U iiitgsolve_dev iiitgsolve_portal_test
+          cat migrations/*.up.sql infra/dev-api-grants.sql | docker compose exec -T db psql -Xq -v ON_ERROR_STOP=1 -U iiitgsolve_dev -d iiitgsolve_portal_test
+          docker compose -f compose.yaml -f tests/judge.compose.yaml run --rm \
+            -e PGHOST=db -e PGUSER=iiitgsolve_dev -e PGPASSWORD=local-development-only -e PGDATABASE=iiitgsolve_portal_test \
+            judge-check /judge.test -test.v -test.run '^TestArchivePractice$'
       - name: Reconcile concurrent daily awards and verify streamed standings
         run: python3 tests/standings.py
       - name: Verify independent Sunday contests and score penalties

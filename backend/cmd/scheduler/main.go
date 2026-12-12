@@ -56,6 +56,12 @@ func main() {
 			err = db.QueryRowContext(pass, "SELECT daily_release()").Scan(&transitions)
 		}
 		cancel()
+		beat, finish := context.WithTimeout(ctx, 3*time.Second)
+		_, beatErr := db.ExecContext(beat, "UPDATE operational_health SET scheduler_seen=now(),scheduler_ok=$1", err == nil)
+		finish()
+		if beatErr != nil && ctx.Err() == nil {
+			log.Print("scheduler heartbeat unavailable")
+		}
 		if err != nil && ctx.Err() == nil {
 			log.Printf("daily scheduler: %v", err)
 		} else if reserved+transitions > 0 {

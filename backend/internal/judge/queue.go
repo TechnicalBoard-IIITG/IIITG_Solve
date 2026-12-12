@@ -15,6 +15,7 @@ type Worker struct {
 	Store  *problems.Store
 }
 type job struct {
+	practice                    bool
 	id, lease, token            string
 	index, attempts, generation int
 }
@@ -25,9 +26,9 @@ func (w Worker) claim(ctx context.Context) (job, error) {
 	var j job
 	err := w.DB.QueryRowContext(ctx, `WITH next AS (
  SELECT submission_id FROM submission_outbox WHERE available_at<=now() AND (lease_until IS NULL OR lease_until<=now())
- ORDER BY available_at,submission_id FOR UPDATE SKIP LOCKED LIMIT 1)
+ ORDER BY (practice_id IS NOT NULL),available_at,submission_id FOR UPDATE SKIP LOCKED LIMIT 1)
  UPDATE submission_outbox o SET lease=gen_random_uuid(),lease_until=now()+interval '90 seconds',attempts=attempts+1
- FROM next WHERE o.submission_id=next.submission_id RETURNING o.submission_id,lease,coalesce(judge_token,''),case_index,attempts,generation`).Scan(&j.id, &j.lease, &j.token, &j.index, &j.attempts, &j.generation)
+ FROM next WHERE o.submission_id=next.submission_id RETURNING o.submission_id,lease,coalesce(judge_token,''),case_index,attempts,generation,practice_id IS NOT NULL`).Scan(&j.id, &j.lease, &j.token, &j.index, &j.attempts, &j.generation, &j.practice)
 	return j, err
 }
 
@@ -37,8 +38,10 @@ func (w Worker) finish(ctx context.Context, j job, state string) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, "SELECT lock_judging_event($1)", j.id); err != nil {
-		return err
+	if !j.practice {
+		if _, err = tx.ExecContext(ctx, "SELECT lock_judging_event($1)", j.id); err != nil {
+			return err
+		}
 	}
 	result, err := tx.ExecContext(ctx, `DELETE FROM submission_outbox WHERE submission_id=$1 AND lease=$2 AND generation=$3 AND lease_until>now()`, j.id, j.lease, j.generation)
 	if err != nil {
@@ -47,7 +50,11 @@ func (w Worker) finish(ctx context.Context, j job, state string) error {
 	if n, _ := result.RowsAffected(); n != 1 {
 		return lostLease
 	}
-	_, err = tx.ExecContext(ctx, "UPDATE submissions SET state=$2 WHERE id=$1 AND generation=$3", j.id, state, j.generation)
+	if j.practice {
+		_, err = tx.ExecContext(ctx, "UPDATE practice_submissions SET state=$2 WHERE id=$1", j.id, state)
+	} else {
+		_, err = tx.ExecContext(ctx, "UPDATE submissions SET state=$2 WHERE id=$1 AND generation=$3", j.id, state, j.generation)
+	}
 	if err != nil {
 		return err
 	}
@@ -56,8 +63,12 @@ func (w Worker) finish(ctx context.Context, j job, state string) error {
 
 func (w Worker) evaluate(ctx context.Context, j job) (string, error) {
 	var lang, source, digest string
-	err := w.DB.QueryRowContext(ctx, `SELECT s.language,c.source_code,v.digest FROM submissions s
- JOIN submission_sources c ON c.id=s.id JOIN problem_versions v ON v.id=coalesce(s.evaluation_version,s.version_id) WHERE s.id=$1`, j.id).Scan(&lang, &source, &digest)
+	query := `SELECT s.language,c.source_code,v.digest FROM submissions s
+ JOIN submission_sources c ON c.id=s.id JOIN problem_versions v ON v.id=coalesce(s.evaluation_version,s.version_id) WHERE s.id=$1`
+	if j.practice {
+		query = `SELECT s.language,s.source_code,v.digest FROM practice_submissions s JOIN problem_versions v ON v.id=s.version_id WHERE s.id=$1`
+	}
+	err := w.DB.QueryRowContext(ctx, query, j.id).Scan(&lang, &source, &digest)
 	if err != nil {
 		return "", err
 	}

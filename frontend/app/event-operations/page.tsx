@@ -52,6 +52,13 @@ export default function Operations(){
  <p><label>Reason shown to students <textarea name="reason" maxLength={500} required/></label></p>
  {action==="cancel" && <p>Cancellation closes entry and reverses this event’s awards.</p>}
  <button disabled={busy||!csrf}>Apply event change</button></>}</form>
+ <h2>Publish an announcement</h2>
+ <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
+ void save("admin/announcements",{division:f.get("division"),title:f.get("title"),body:f.get("body")});}}>
+ <label>Audience <select name="division"><option value="">Both divisions</option><option>junior</option><option>senior</option></select></label>
+ <p><label>Title <input name="title" required maxLength={100}/></label></p>
+ <p><label>Message <textarea name="body" required maxLength={500}/></label></p>
+ <button disabled={busy||!csrf}>Publish for seven days</button></form>
  <h2>Schedule a future policy</h2><form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
  void save("admin/settings",{kind:policy,division:f.get("division")||"",date:f.get("date"),minutes:Number(f.get("minutes")),
  points:String(f.get("points")).split(",").map(Number),reason:f.get("reason")});}}>

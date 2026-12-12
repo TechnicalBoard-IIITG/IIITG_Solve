@@ -37,6 +37,18 @@ def check():
     sql(f"INSERT INTO user_roles VALUES('{coordinator.id}','coordinator')")
     juniors = [contestant("-a"),contestant("-b")]
     senior = contestant("-senior",3)
+    def notices(client):
+        return json.loads(api(client, "notifications", 200))
+
+    announcement = {"division": "junior", "title": "Contest briefing", "body": "Review the contest rules."}
+    api(browser(), "notifications", 401)
+    api(juniors[0][0], "admin/announcements", 403, announcement, juniors[0][1])
+    api(coordinator.client, "admin/announcements", 403, announcement)
+    notice_id = coordinator.post("admin/announcements", announcement)["id"]
+    assert any(n["id"] == notice_id for n in notices(juniors[0][0]))
+    assert all(n["id"] != notice_id for n in notices(senior[0]))
+    sql(f"UPDATE announcements SET publish_at=now()-interval '8 days',expires_at=now() WHERE id='{notice_id}'")
+    assert all(n["id"] != notice_id for n in notices(juniors[0][0]))
     today = date.fromisoformat(sql("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date"))
     sunday = today + timedelta(days=7+(6-today.weekday()))
     # Choose a later Sunday if an earlier disposable run left this date scheduled.
@@ -92,10 +104,15 @@ def check():
     questions="contests/"+ids["junior"]+"/questions"
     q=json.loads(api(juniors[0][0],questions,200,{"question":"Are endpoints included?"},juniors[0][1]))
     assert not contest(juniors[1],"junior")["questions"]
+    assert all(n["id"] != q["id"] for n in notices(juniors[1][0]))
+    assert any(n["id"] == ids["junior"] and n["kind"] == "contest" for n in notices(juniors[0][0]))
     coordinator.post("admin/contests/questions/"+q["id"],{"answer":"Both endpoints are included."})
     assert contest(juniors[1],"junior")["questions"][0]["answer"]=="Both endpoints are included."
     assert not contest(senior,"senior")["questions"]
 
+    assert any(n["id"] == q["id"] and n["body"] == "Both endpoints are included." for n in notices(juniors[1][0]))
+    for client in [senior[0], coordinator.client]:
+        assert all(n["id"] != q["id"] for n in notices(client))
     def submit(account,slot,expected=202):
         body={"event_id":slot,"language":"python","source":"print(3)"}
         raw=api(account[0],"submissions",expected,body,{**account[1],"Idempotency-Key":str(uuid.uuid4())})
@@ -117,6 +134,12 @@ def check():
     sql(f"UPDATE contests SET closes_at=now() WHERE id='{ids['junior']}'")
     submit(juniors[0],slot,404)
     assert contest(juniors[0],"junior")["state"]=="closed" and contest(senior,"senior")["state"]=="open"
+    archived = json.loads(api(juniors[0][0],"archive/"+slot,200))
+    assert archived["editorial"] and archived["examples"] and "cases" not in archived
+    api(senior[0],"archive/"+slot,404)
+    api(senior[0],"archive/"+senior_slot,404)
+    closed = [n["kind"] for n in notices(juniors[0][0]) if n["id"] == ids["junior"]]
+    assert closed == ["result"]
     print("Passed two-division contest draw, registration, timed admission, clarifications, ties and monthly scoring")
 
 

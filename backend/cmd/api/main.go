@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -20,6 +21,17 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+	// Queue bursts inside the API, leaving connections for judging and scheduling.
+	connections := 24
+	if raw := os.Getenv("API_DB_CONNECTIONS"); raw != "" {
+		connections, err = strconv.Atoi(raw)
+		if err != nil || connections < 1 {
+			log.Fatal("API_DB_CONNECTIONS must be a positive integer")
+		}
+	}
+	db.SetMaxOpenConns(connections)
+	db.SetMaxIdleConns(connections)
+	db.SetConnMaxIdleTime(5 * time.Minute)
 	router := chi.NewRouter()
 	local := os.Getenv("AUTH_LOCAL_MAIL") == "true"
 	store, err := problems.NewStore(os.Getenv("S3_ENDPOINT"), os.Getenv("S3_BUCKET"), os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), os.Getenv("S3_LOCAL_HTTP") != "true")

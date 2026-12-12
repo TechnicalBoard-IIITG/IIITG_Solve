@@ -118,7 +118,11 @@ All paths under `/api/v1`; JSON except SSE. Cursor pagination for lists, standar
 |---|---|
 | GET /auth/login; GET /auth/callback | Institutional login |
 | POST /auth/logout; GET /me | Session and profile |
-| GET /potd/today; GET /potd/archive | Division challenge / archive |
+| GET /potd/today | Current division challenge |
+| GET /notifications, POST /admin/announcements | Student reminders and coordinator notices |
+| GET /me/history?month=YYYY-MM, GET /winners | Private submission history, streaks and division winners |
+| GET /archive?month=YYYY-MM, GET /archive/{id} | Closed daily and contest problems with editorials |
+| POST /practice, GET /practice/{id} | Idempotent unranked submission and owner-only receipt |
 | GET /contests; GET /contests/:id | Event list/detail; redact unopened tasks |
 | POST /contests/:id/register | Eligible registration |
 | GET /events/:id/problems/:problemId | Visible statement and examples |

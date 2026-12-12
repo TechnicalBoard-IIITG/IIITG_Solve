@@ -12,7 +12,7 @@ Open the student shell at http://localhost:3000. The Go API serves liveness at h
 
 Compose applies numbered SQL migrations before starting the API. Inspect migration output with `docker compose logs migrate`. Reapply pending migrations with `docker compose run --rm migrate`. PostgreSQL and the internal S3 development fixture use named volumes. Stop the stack with `docker compose down` to retain their data.
 
-The scheduler plans and releases daily events. The worker remains a process skeleton. The internal mock judge returns a fixed verdict without running code. The S3 fixture uses bucket `iiitgsolve-private` on the Compose network and emulates storage for local tests. The local credentials and fixtures are for development.
+The scheduler plans and releases daily events. The worker reports a heartbeat and starts judging when Judge0 is configured. The internal mock judge returns a fixed verdict without running code. The S3 fixture uses bucket `iiitgsolve-private` on the Compose network and emulates storage for local tests. The local credentials and fixtures are for development.
 
 ## Operate the daily schedule
 
@@ -133,3 +133,13 @@ The fixture computes the sum of integers from 1 through n. Example input 3 yield
 Choose **Save immutable revision**, then **Validate saved revision**. The report identifies the first failing program and case. Fix a failing revision by saving a new one. A different reviewer opens the saved version, inspects the source, tests, wrappers and editorial, and can download the package for review or a reproducible rebuild. The automated checks execute the attached binaries. The reviewer verifies source correspondence and assesses test coverage before choosing **Approve saved revision for scheduling**. For function problems, each private wrapper is appended after the student source on a new line. The wrapper reads standard input, calls the student function and prints the answer. Standard-input problems use the student source directly.
 
 The staff endpoints are `POST /admin/drafts/{id}/versions`, `GET /admin/versions`, `GET /admin/versions/{id}` and `POST /admin/versions/{id}/validate` or `/approve`, all under `/api/v1`. An identical retry on the same draft returns its existing revision. An interrupted upload can leave an unreferenced content-addressed object. Retry the same package to reuse it. Run `python tests/problem_bank.py` on a disposable stack with Go installed to exercise publication through the website proxy, including a failing oracle and a correction that fails a boundary case.
+
+## Student archive and operational health
+
+From the signed-in home page, open **Event archive and practice** and choose an IST month. A closed daily event or contest in the student's event-month division exposes its examples, starter code and editorial. The archive uses the latest approved correction. Each practice receipt pins the version submitted. Practice runs use the same isolated judge and retry protocol as ranked runs, with ranked jobs served first. With judging disabled, receipts stay queued.
+
+**My history and championship winners** lists the student's ranked and practice receipts by submission month. Points follow the event month. A streak counts consecutive IST event dates with at least one positive qualifying ranked solve, including contest solves. A streak ending yesterday remains current until today ends. The winners list uses competitor numbers and preserves shared first places from the latest frozen snapshot in each division month.
+
+**Operational health** requires the coordinator's event-management permission. It refreshes every ten seconds. Worker and scheduler heartbeats older than a minute appear stale. An expired lease or a ready job waiting five minutes appears with its receipt ID. The dashboard also shows internal-error verdicts, missing or overdue daily releases, and a cumulative count of conflicting replay batches and ingestion write failures. A disabled worker reports its mode while waiting for judge configuration.
+
+See the [contest benchmark](benchmark.md) for load scenarios, database pool sizing and the queue alert threshold. The [recovery runbook](recovery.md) covers encrypted snapshots and restoring a stopped worker and scheduler.

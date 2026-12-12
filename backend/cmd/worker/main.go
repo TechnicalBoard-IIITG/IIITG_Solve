@@ -15,9 +15,16 @@ import (
 )
 
 func main() {
+	db, err := sql.Open("postgres", os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatal("invalid worker database configuration")
+	}
+	defer db.Close()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	endpoint := os.Getenv("JUDGE0_URL")
 	if endpoint == "" {
-		platform.Wait("worker")
+		platform.WorkerHeartbeat(ctx, db, "disabled")
 		return
 	}
 	client, err := judge.NewClient(endpoint, os.Getenv("JUDGE0_TOKEN"))
@@ -28,13 +35,9 @@ func main() {
 	if err != nil {
 		log.Fatal("invalid worker storage configuration")
 	}
-	db, err := sql.Open("postgres", os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Fatal("invalid worker database configuration")
-	}
-	defer db.Close()
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	done := make(chan struct{})
+	go func() { defer close(done); platform.WorkerHeartbeat(ctx, db, "enabled") }()
+	defer func() { stop(); <-done }()
 	worker := judge.Worker{DB: db, Client: client, Store: store}
 	for ctx.Err() == nil {
 		worked, err := worker.Step(ctx)

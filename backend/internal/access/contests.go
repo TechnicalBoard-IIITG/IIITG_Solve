@@ -5,13 +5,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"time"
 )
 
-func (s Service) contestList(ctx context.Context, t []byte) (any, error) {
-	return s.run(ctx, t, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
-		var data []byte
-		err := tx.QueryRowContext(ctx, `SELECT json_build_object('server_time',now(),'contests',
- coalesce(json_agg(row_to_json(q) ORDER BY q.opens_at),'[]')) FROM (
+const contestQuery = `SELECT json_build_object('server_time',now(),'contests',
+ coalesce(json_agg(q ORDER BY q.opens_at),'[]')) FROM (
  SELECT c.id,c.division,c.opens_at,c.closes_at,c.policy_id,p.rules,r.owner_id IS NOT NULL AS registered,
  CASE WHEN c.incident_state<>'normal' THEN c.incident_state WHEN now()<opens_at THEN 'upcoming' WHEN now()<closes_at THEN 'open' ELSE 'closed' END AS state,
  coalesce((SELECT json_agg(json_build_object('id',s.id,'position',s.position,'title',v.title,'points',s.points) ORDER BY s.position)
@@ -24,9 +23,26 @@ func (s Service) contestList(ctx context.Context, t []byte) (any, error) {
  FROM contest_standings z JOIN users u ON u.id=z.owner_id WHERE z.contest_id=c.id AND now()>=c.opens_at),'[]') AS standings
  FROM contests c JOIN contest_policies p ON p.id=c.policy_id
  LEFT JOIN contest_registrations r ON r.contest_id=c.id AND r.owner_id=$1
- WHERE c.closes_at>now()-interval '7 days' AND c.division=contest_division($1,c.opens_at))q`, a.id).Scan(&data)
-		return json.RawMessage(data), err
-	})
+ WHERE c.closes_at>now()-interval '7 days' AND c.division=contest_division($1,c.opens_at))q`
+
+func (s Service) contestRoute() endpoint {
+	// Reuse the plan on each pooled connection. Division, visibility and
+	// standings are still evaluated inside each student's own transaction.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	stmt, prepareErr := s.DB.PrepareContext(ctx, contestQuery)
+	return func(r *http.Request, t []byte) (any, error) {
+		return s.run(r.Context(), t, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
+			var data json.RawMessage
+			if prepareErr != nil {
+				// The database may still be starting when routes are registered.
+				err := tx.QueryRowContext(ctx, contestQuery, a.id).Scan(&data)
+				return data, err
+			}
+			err := tx.StmtContext(ctx, stmt).QueryRowContext(ctx, a.id).Scan(&data)
+			return data, err
+		})
+	}
 }
 
 type acceptance struct {

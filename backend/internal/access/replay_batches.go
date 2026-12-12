@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"github.com/go-chi/chi/v5"
 	"iiitgsolve/backend/internal/replay"
+	"log"
 	"net/http"
+	"time"
 )
 
 func (s Service) replayBatch(r *http.Request, t []byte) (any, error) {
@@ -28,7 +30,7 @@ func (s Service) replayBatch(r *http.Request, t []byte) (any, error) {
 	digest := sha256.Sum256(data)
 	id := chi.URLParam(r, "id")
 	end := b.Events[len(b.Events)-1].Seq
-	return s.run(r.Context(), t, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
+	result, err := s.run(r.Context(), t, "", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
 		var previous, stored int64
 		var state []byte
 		var within bool
@@ -92,4 +94,13 @@ func (s Service) replayBatch(r *http.Request, t []byte) (any, error) {
 		}
 		return ack, nil
 	})
+	// Record conflicting batches and failed writes after the ingest transaction rolls back.
+	if err != nil && !errors.Is(err, missing) && !errors.Is(err, unavailable) {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), time.Second)
+		defer cancel()
+		if _, metricErr := s.DB.ExecContext(ctx, "UPDATE operational_health SET replay_failures=replay_failures+1,last_replay_failure=now()"); metricErr != nil {
+			log.Print("replay ingestion failure counter unavailable")
+		}
+	}
+	return result, err
 }

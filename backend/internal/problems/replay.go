@@ -5,20 +5,26 @@ import (
 	"compress/gzip"
 	"context"
 	"io"
+	"sync"
 	"time"
 
 	"github.com/minio/minio-go/v7"
 )
 
+var replayWriters = sync.Pool{New: func() any { return gzip.NewWriter(io.Discard) }}
+
 func (s *Store) PutReplay(ctx context.Context, key string, data []byte) error {
 	var buf bytes.Buffer
-	zip := gzip.NewWriter(&buf)
+	zip := replayWriters.Get().(*gzip.Writer)
+	zip.Reset(&buf)
 	if _, err := zip.Write(data); err != nil {
 		return err
 	}
 	if err := zip.Close(); err != nil {
 		return err
 	}
+	zip.Reset(io.Discard)
+	replayWriters.Put(zip)
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	_, err := s.client.PutObject(ctx, s.bucket, key, &buf, int64(buf.Len()), minio.PutObjectOptions{ContentType: "application/gzip", DisableMultipart: true})

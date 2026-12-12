@@ -39,7 +39,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 				return
 			}
 			limit := int64(4096)
-			if method == "POST" && (path == "/runs" || path == "/submissions") {
+			if method == "POST" && (path == "/runs" || path == "/submissions" || path == "/practice") {
 				limit = 1 << 20
 			}
 			if path == "/replay/{id}/batches" {
@@ -50,7 +50,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			result, err := action(r, session)
-			if method == "POST" && path == "/submissions" && err == nil {
+			if method == "POST" && (path == "/submissions" || path == "/practice") && err == nil {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusAccepted)
 				json.NewEncoder(w).Encode(result)
@@ -64,6 +64,8 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	route("GET", "/admin/replay", s.replayReviewList)
 	route("GET", "/admin/replay/{id}", s.reviewReplay)
 	route("POST", "/admin/replay/{id}/hold", s.replayHold)
+	route("GET", "/notifications", s.notifications)
+	route("POST", "/admin/announcements", s.publishAnnouncement)
 	route("GET", "/event-notices", func(r *http.Request, t []byte) (any, error) { return s.notices(r.Context(), t) })
 	route("GET", "/events/{id}/window", func(r *http.Request, t []byte) (any, error) {
 		return s.windowStatus(r.Context(), t, chi.URLParam(r, "id"))
@@ -83,6 +85,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		}
 		return s.incident(r.Context(), t, chi.URLParam(r, "id"), in)
 	})
+	s.portalRoutes(route)
 	s.questionRoutes(route)
 	s.integrityRoutes(route)
 	route("POST", "/admin/championship/check", s.championshipRoute("event.manage", monthCheck))
@@ -99,7 +102,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	route("GET", "/standings", boardSnapshot)
 	r.Get("/standings/live", snapshots(credentials, boardSnapshot))
 	r.Get("/submissions/{id}/live", snapshots(credentials, receiptSnapshot))
-	route("GET", "/contests", func(r *http.Request, t []byte) (any, error) { return s.contestList(r.Context(), t) })
+	route("GET", "/contests", s.contestRoute())
 	route("POST", "/contests/{id}/register", func(r *http.Request, t []byte) (any, error) {
 		var in acceptance
 		if err := decode(r, &in); err != nil {

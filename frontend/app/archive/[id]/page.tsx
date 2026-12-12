@@ -1,0 +1,134 @@
+"use client";
+
+import { use, useEffect, useRef, useState, type FormEvent } from "react";
+import styles from "../../daily/[id]/workspace.module.css";
+import Markdown from "react-markdown";
+import { useReport } from "../../use-report";
+
+type Problem = {
+  event_id: string;
+  title: string;
+  statement: string;
+  constraints: string;
+  editorial: string;
+  limits: { time_ms: number; memory_mib: number };
+  examples: { input: string; expected: string }[];
+  starters: Record<string, string>;
+};
+type Receipt = { id: string; state: string };
+
+function Practice({ problem }: { problem: Problem }) {
+  const [language, setLanguage] = useState("python");
+  const [sources, setSources] = useState(problem.starters);
+  const [receipt, setReceipt] = useState<Receipt>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const request = useRef({ body: "", key: "" });
+  const token = useReport<{ csrf: string }>("me");
+  const pending = receipt?.state === "queued" ? "practice/" + receipt.id : "";
+  const status = useReport<Receipt>(pending, 3000);
+  // Stop polling as soon as this receipt has a terminal verdict.
+  useEffect(() => {
+    if (status?.data && status.data.state !== "queued") setReceipt(status.data);
+  }, [status]);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!token?.data || busy) return;
+    setBusy(true);
+    setError("");
+    const body = JSON.stringify({ event_id: problem.event_id, language, source: sources[language] });
+    if (request.current.body !== body) request.current = { body, key: crypto.randomUUID() };
+    try {
+      const response = await fetch("/api/v1/practice", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": token.data.csrf,
+          "Idempotency-Key": request.current.key,
+        },
+        body,
+      });
+      if (!response.ok)
+        throw Error(
+          response.status === 404
+            ? "This problem is no longer available for practice."
+            : "Submission failed. Try again.",
+        );
+      setReceipt(await response.json());
+      request.current = { body: "", key: "" };
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Submission failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <h1>{problem.title}</h1>
+      <div className={styles.columns}>
+        <section>
+          <Markdown>{problem.statement}</Markdown>
+          <h2>Constraints</h2>
+          <Markdown>{problem.constraints}</Markdown>
+          <p>
+            {problem.limits.time_ms} ms · {problem.limits.memory_mib} MiB
+          </p>
+          {problem.examples.map((x, i) => (
+            <section key={i}>
+              <h3>Example {i + 1}</h3>Input<pre>{x.input}</pre>Expected output<pre>{x.expected}</pre>
+            </section>
+          ))}
+          <details>
+            <summary>Editorial</summary>
+            <Markdown>{problem.editorial}</Markdown>
+          </details>
+        </section>
+        <section>
+          <h2>Unranked practice</h2>
+          <p>Practice submissions run against the problem’s tests and earn zero ranked points.</p>
+          <form onSubmit={submit}>
+            <label>
+              Language{" "}
+              <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                <option value="python">Python</option>
+                <option value="cpp">C++</option>
+              </select>
+            </label>
+            <p>
+              <label>
+                Solution
+                <br />
+                <textarea
+                  rows={15}
+                  spellCheck={false}
+                  required
+                  value={sources[language]}
+                  onChange={(e) => setSources({ ...sources, [language]: e.target.value })}
+                />
+              </label>
+            </p>
+            <button disabled={busy || !token?.data}>Submit for practice</button>
+          </form>
+          <p role="status">
+            {error || token?.error || status?.error || (receipt ? "Practice verdict: " + receipt.state : "")}
+          </p>
+        </section>
+      </div>
+    </>
+  );
+}
+
+export default function ArchiveProblem({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const report = useReport<Problem>("archive/" + id);
+  return (
+    <main>
+      <a href="/archive">Event archive</a>
+      {report?.data ? (
+        <Practice key={id} problem={report.data} />
+      ) : (
+        <p role="status">{report?.error ?? "Loading problem…"}</p>
+      )}
+    </main>
+  );
+}

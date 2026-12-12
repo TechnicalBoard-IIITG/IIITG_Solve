@@ -33,6 +33,7 @@ def check_workspace(student, approved, package):
     api(student.client, path, 404)
     student.post("runs", run, 404)
     sql(f"UPDATE daily_events SET state='open',published_at=now(),opens_at=now() WHERE id='{event}'")
+    assert any(n["kind"] == "daily" and n["id"] == event for n in student.get("notifications"))
     page = student.get(path)
     assert set(page) == {"event_id","title","statement","constraints","division","difficulty","topics","limits","closes_at","examples","starters"}
     assert page["examples"] == [{"input": c["input"], "expected": c["expected"]} for c in package["cases"] if c["kind"] == "example"]
@@ -42,6 +43,7 @@ def check_workspace(student, approved, package):
     roster(PREFIX + "-workspace-senior",3)
     api(senior,"auth/verify",204,challenge(senior,PREFIX+"-workspace-senior"))
     csrf = json.loads(api(senior,"me",200))["csrf"]
+    assert all(n["id"] != event for n in json.loads(api(senior,"notifications",200)))
     api(senior,path,404)
     api(senior,"runs",404,run,{"X-CSRF-Token":csrf})
     api(student.client,"runs",403,run)

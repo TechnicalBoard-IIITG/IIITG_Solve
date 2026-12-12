@@ -1,6 +1,7 @@
 "use client";
 
 import {recoverUploads} from "./daily/[id]/replay-buffer";
+import Notifications from "./notifications";
 import EventNotices from "./event-notices";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -76,10 +77,14 @@ export default function SignIn() {
     {profile && <p><a href="/standings">Monthly division standings</a></p>}
     {profile && mayOpenBank && <p><a href="/problems">Open private problem bank</a></p>}
     {profile && maySchedule && <p><a href="/daily-schedule">Manage daily schedule</a></p>}
-    {maySchedule && <p><a href="/event-operations">Manage event incidents and future policies</a></p>}
+    {profile && maySchedule && <p><a href="/event-operations">Manage announcements, incidents and future policies</a></p>}
     {profile && mayReviewReplays && <p><a href="/replay-review">Review editor recordings</a></p>}
     {profile && <p><a href="/integrity">Integrity cases and notices</a></p>}
     {profile && mayCloseMonth && <p><a href="/championship">Championship closure and prize rehearsal</a></p>}
+    {profile && <p><a href="/profile">My history and championship winners</a></p>}
+    {profile && <p><a href="/archive">Event archive and practice</a></p>}
+    {profile && maySchedule && <p><a href="/operations-health">Operational health</a></p>}
+    {profile && <Notifications key={profile.email}/>}
     {profile && <EventNotices/>}
     {profile && daily && <p>Today’s problem · <a href={"/daily/"+daily.event_id}>{daily.title}</a></p>}
     <p role="status">{message}</p>
