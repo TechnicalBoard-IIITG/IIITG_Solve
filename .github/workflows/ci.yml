@@ -31,6 +31,8 @@ jobs:
         run: |
           go vet ./...
           go test ./...
+      - name: Check isolated beta configuration with synthetic values
+        run: python3 tests/beta_config.py
       - name: Build and start on a fresh database
         run: docker compose up --build -d --wait
       - name: Verify services and repeat migration

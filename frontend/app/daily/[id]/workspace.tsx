@@ -13,7 +13,7 @@ import styles from "./workspace.module.css";
 type Problem = {event_id:string; title:string; statement:string; constraints:string; division:string; closes_at:string;
   limits:{time_ms:number;memory_mib:number;output_bytes:number}; examples:{input:string;expected:string}[]; starters:Record<string,string>};
 
-function Workspace({problem,account}:{problem:Problem;account:string}) {
+function Workspace({problem,account,beta}:{problem:Problem;account:string;beta:boolean}) {
   const [session,setSession]=useState<{id:string;csrf:string}|null>(null);
   const [language,setLanguage]=useState<Model>("python");
   const [plain,setPlain]=useState(false);
@@ -70,7 +70,7 @@ function Workspace({problem,account}:{problem:Problem;account:string}) {
       <p><label><input type="checkbox" checked={plain} onChange={e=>setPlain(e.target.checked)}/> Use plain-text editor</label></p>
       {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onPaste={e=>emit({kind:"paste",model:language,length:e.clipboardData.getData("text").length})} onChange={e=>{const input=e.nativeEvent as InputEvent;change(e.target.value,undefined,input.inputType==="historyUndo"?"undo":input.inputType==="historyRedo"?"redo":undefined);}}/></label> :
         <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onPaste={length=>emit({kind:"paste",model:language,length})} onError={()=>setPlain(true)}/>}
-      <Runs onRun={()=>emit({kind:"run",model:language})} event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>
+      {beta ? <p>Sample and custom runs are unavailable during the closed beta.</p> : <Runs onRun={()=>emit({kind:"run",model:language})} event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>}
       <Submission mark={attempt=>{
         emit({kind:"submit",attempt,model:language});
         const buffer=recorder.current;
@@ -92,6 +92,7 @@ export default function ProblemPage({params,contest=false}:{params:Promise<{id:s
     tick();const timer=setInterval(tick,1000);return ()=>clearInterval(timer);
   },[deadline,contest]);
   const [notice,setNotice]=useState("");
+  const [beta,setBeta]=useState(true);
   const [account,setAccount]=useState("");
   const [message,setMessage]=useState("Loading problem…");
   useEffect(()=>{
@@ -118,7 +119,7 @@ export default function ProblemPage({params,contest=false}:{params:Promise<{id:s
       const me=await fetch("/api/v1/me/access",{cache:"no-store",signal:controller.signal});
       if(!me.ok)throw new Error("Please sign in again.");
       const access=await me.json();
-      if(!controller.signal.aborted){setAccount(access.id);setProblem(data);previous=next;}
+      if(!controller.signal.aborted){setBeta(access.closed_beta);setAccount(access.id);setProblem(data);previous=next;}
       } catch(err){if(!controller.signal.aborted){previous="";if(!(err instanceof TypeError))setProblem(null);setMessage(err instanceof Error?err.message:"Problem unavailable.");}}
       finally{loading=false;}
     }
@@ -129,5 +130,5 @@ export default function ProblemPage({params,contest=false}:{params:Promise<{id:s
     {contest && <> / <a href="/contests">Contest problems and clarifications</a>
       {problem && deadline!==null && <p>Time remaining: {Math.floor(remaining/60)}m {remaining%60}s</p>}</>}
     {notice && <p role="status">{notice}</p>}
-    {problem?.event_id===id?<Workspace key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
+    {problem?.event_id===id?<Workspace beta={beta} key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
 }

@@ -15,8 +15,14 @@ from botocore.config import Config
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from problem_bank import program
 
+SOURCES = {
+    "python": "n = int(input())\nprint(n * (n + 1) // 2)\n",
+    "cpp": "#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<n*(n+1)/2;}\n",
+}
 
-def seed(db, users, minutes):
+
+def seed(db, users, minutes=None):
+    """Omit minutes to leave five drafts per division for the coordinator draw."""
     if not db.info.dbname.startswith("iiitgsolve_bench_") or not os.environ["S3_BUCKET"].startswith(
         "iiitgsolve-bench"
     ):
@@ -77,14 +83,15 @@ def seed(db, users, minutes):
             row[0] for row in db.execute("SELECT id FROM users ORDER BY competitor_number DESC LIMIT 2")
         ]
         for division in ("junior", "senior"):
-            contest = db.execute(
-                """INSERT INTO contests(division,local_date,policy_id,opens_at,closes_at)
-                SELECT %s,first_day+(7-extract(isodow FROM first_day)::int),p.id,now()-interval '1 second',now()+make_interval(mins=>%s)
-                FROM contest_policies p CROSS JOIN (SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata')::date AS first_day) m
-                ORDER BY effective_date LIMIT 1 RETURNING id""",
-                (division, max(90, minutes + 1)),
-            ).fetchone()[0]
-            for position in range(1, 5):
+            if minutes is not None:
+                contest = db.execute(
+                    """INSERT INTO contests(division,local_date,policy_id,opens_at,closes_at)
+                    SELECT %s,first_day+(7-extract(isodow FROM first_day)::int),p.id,now()-interval '1 second',now()+make_interval(mins=>%s)
+                    FROM contest_policies p CROSS JOIN (SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata')::date AS first_day) m
+                    ORDER BY effective_date LIMIT 1 RETURNING id""",
+                    (division, max(90, minutes + 1)),
+                ).fetchone()[0]
+            for position in range(1, 6 if minutes is None else 5):
                 title = f"Triangular numbers {position}"
                 data = json.dumps(dict(package, title=title, division=division)).encode()
                 digest = hashlib.sha256(data).hexdigest()
@@ -106,6 +113,8 @@ def seed(db, users, minutes):
                     "INSERT INTO problem_approvals(version_id,author_id,reviewer_id) VALUES(%s,%s,%s)",
                     (version, author, reviewer),
                 )
+                if minutes is None:
+                    continue
                 db.execute(
                     """INSERT INTO contest_slots(contest_id,division,position,points,draft_id,version_id)
                     VALUES(%s,%s,%s,%s,%s,%s)""",

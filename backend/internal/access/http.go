@@ -78,6 +78,7 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		return s.futurePolicy(r.Context(), t, in)
 	})
 	route("GET", "/admin/events", func(r *http.Request, t []byte) (any, error) { return s.eventBoard(r.Context(), t) })
+	route("GET", "/admin/events/{id}/reconciliation", s.reconcileEvent)
 	route("POST", "/admin/events/{id}/actions", func(r *http.Request, t []byte) (any, error) {
 		var in incidentInput
 		if err := decode(r, &in); err != nil {
@@ -91,10 +92,12 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 	route("POST", "/admin/championship/check", s.championshipRoute("event.manage", monthCheck))
 	route("POST", "/admin/championship/freeze", s.championshipRoute("event.manage", freezeMonth))
 	route("POST", "/admin/championship/snapshots", s.championshipRoute("event.manage", readMonth))
-	route("POST", "/admin/championship/allocations", s.championshipRoute("prize.approve", rehearsalList))
-	route("POST", "/admin/championship/verify", s.championshipRoute("integrity.review", rehearsalAction("verify")))
-	route("POST", "/admin/championship/approve", s.championshipRoute("prize.approve", rehearsalAction("approve")))
-	route("POST", "/admin/championship/record", s.championshipRoute("prize.approve", rehearsalAction("record")))
+	if !s.ClosedBeta {
+		route("POST", "/admin/championship/allocations", s.championshipRoute("prize.approve", rehearsalList))
+		route("POST", "/admin/championship/verify", s.championshipRoute("integrity.review", rehearsalAction("verify")))
+		route("POST", "/admin/championship/approve", s.championshipRoute("prize.approve", rehearsalAction("approve")))
+		route("POST", "/admin/championship/record", s.championshipRoute("prize.approve", rehearsalAction("record")))
+	}
 	boardSnapshot := func(r *http.Request, t []byte) (any, error) { return s.standings(r.Context(), t) }
 	receiptSnapshot := func(r *http.Request, t []byte) (any, error) {
 		return s.submissionStatus(r.Context(), t, chi.URLParam(r, "id"))
@@ -126,13 +129,15 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 		}
 		return s.submit(r.Context(), t, r.Header.Get("Idempotency-Key"), in)
 	})
-	route("POST", "/runs", func(r *http.Request, t []byte) (any, error) {
-		var in runInput
-		if err := decode(r, &in); err != nil {
-			return nil, err
-		}
-		return s.runCode(r.Context(), t, in)
-	})
+	if !s.ClosedBeta {
+		route("POST", "/runs", func(r *http.Request, t []byte) (any, error) {
+			var in runInput
+			if err := decode(r, &in); err != nil {
+				return nil, err
+			}
+			return s.runCode(r.Context(), t, in)
+		})
+	}
 	route("GET", "/events/{id}/problem", func(r *http.Request, t []byte) (any, error) {
 		return s.releasedProblem(r.Context(), t, chi.URLParam(r, "id"))
 	})

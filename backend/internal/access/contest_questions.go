@@ -26,7 +26,7 @@ func (s Service) questionRoutes(route func(string, string, endpoint)) {
 			err := tx.QueryRowContext(ctx, `INSERT INTO contest_questions(contest_id,owner_id,question)
  SELECT c.id,r.owner_id,$3 FROM contests c JOIN contest_registrations r ON r.contest_id=c.id
  WHERE c.id=$1 AND r.owner_id=$2 AND c.division=monthly_division($2,c.opens_at)
- AND c.incident_state<>'cancelled' AND c.opens_at<=clock_timestamp() AND clock_timestamp()<c.closes_at RETURNING id`, chi.URLParam(r, "id"), a.id, q).Scan(&id)
+ AND c.incident_state='normal' AND c.opens_at<=clock_timestamp() AND clock_timestamp()<c.closes_at FOR SHARE OF c RETURNING id`, chi.URLParam(r, "id"), a.id, q).Scan(&id)
 			if errors.Is(err, sql.ErrNoRows) {
 				return nil, missing
 			}
@@ -38,7 +38,7 @@ func (s Service) questionRoutes(route func(string, string, endpoint)) {
 			var data []byte
 			err := tx.QueryRowContext(ctx, `SELECT coalesce(json_agg(row_to_json(q) ORDER BY q.created_at),'[]') FROM
  (SELECT x.id,c.division,c.local_date,x.question,x.created_at FROM contest_questions x JOIN contests c ON c.id=x.contest_id
- WHERE x.answer IS NULL AND now()<c.closes_at)q`).Scan(&data)
+ WHERE x.answer IS NULL AND c.incident_state<>'cancelled' AND now()<c.closes_at)q`).Scan(&data)
 			return json.RawMessage(data), err
 		})
 	})
@@ -53,8 +53,10 @@ func (s Service) questionRoutes(route func(string, string, endpoint)) {
 		}
 		id := chi.URLParam(r, "id")
 		return s.run(r.Context(), t, "event.manage", false, func(ctx context.Context, tx *sql.Tx, a actor) (any, error) {
-			res, err := tx.ExecContext(ctx, `UPDATE contest_questions q SET answer=$2,answered_by=$3 FROM contests c
- WHERE q.id=$1 AND c.id=q.contest_id AND clock_timestamp()<c.closes_at AND q.answer IS NULL`, id, answer, a.id)
+			res, err := tx.ExecContext(ctx, `UPDATE contest_questions q SET answer=$2,answered_by=$3
+ WHERE q.id=$1 AND q.answer IS NULL AND EXISTS (
+ SELECT FROM contests c WHERE c.id=q.contest_id AND c.incident_state<>'cancelled'
+ AND clock_timestamp()<c.closes_at FOR SHARE OF c)`, id, answer, a.id)
 			if err != nil {
 				return nil, err
 			}

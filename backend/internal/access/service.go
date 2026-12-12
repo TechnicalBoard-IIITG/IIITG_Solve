@@ -17,6 +17,7 @@ var (
 )
 
 type Service struct {
+	ClosedBeta   bool
 	MockRunURL   string
 	ValidatorURL string
 	DB           *sql.DB
@@ -87,6 +88,6 @@ func (s Service) capabilities(ctx context.Context, session []byte) (any, error) 
 			}
 			grants = append(grants, p)
 		}
-		return map[string]any{"id": a.id, "permissions": grants}, rows.Err()
+		return map[string]any{"id": a.id, "permissions": grants, "closed_beta": s.ClosedBeta}, rows.Err()
 	})
 }

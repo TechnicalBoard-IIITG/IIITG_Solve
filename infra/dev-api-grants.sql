@@ -1,10 +1,13 @@
--- Local development credentials only. Migrations run as a separate database owner.
+-- For deployment use beta/grants.sql, which skips all development logins and prize grants.
 BEGIN;
+\if :{?closed_beta}
+\else
 DO $$ BEGIN
  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='iiitgsolve_api') THEN
   CREATE ROLE iiitgsolve_api LOGIN PASSWORD 'api-development-only';
  END IF;
 END $$;
+\endif
 GRANT USAGE ON SCHEMA public TO iiitgsolve_api;
 GRANT SELECT ON users, student_roster, roster_years, divisions, memberships, sessions,
  roles, role_permissions, permissions, user_roles, problem_drafts, draft_reviews, submission_sources TO iiitgsolve_api;
@@ -18,11 +21,14 @@ GRANT INSERT, DELETE ON user_roles TO iiitgsolve_api;
 GRANT SELECT ON draft_conflicts TO iiitgsolve_api;
 GRANT SELECT, INSERT ON problem_versions, problem_validations, problem_approvals TO iiitgsolve_api;
 GRANT SELECT ON approved_problem_pool TO iiitgsolve_api;
+\if :{?closed_beta}
+\else
 DO $$ BEGIN
  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='iiitgsolve_scheduler') THEN
   CREATE ROLE iiitgsolve_scheduler LOGIN PASSWORD 'scheduler-development-only';
  END IF;
 END $$;
+\endif
 GRANT EXECUTE ON FUNCTION daily_plan(),daily_release() TO iiitgsolve_scheduler;
 GRANT SELECT ON daily_events,daily_policies,daily_assignments,daily_alerts,daily_reserves TO iiitgsolve_api;
 GRANT INSERT ON daily_assignments,daily_reserves TO iiitgsolve_api;
@@ -30,11 +36,14 @@ GRANT UPDATE(state) ON daily_events TO iiitgsolve_api;
 GRANT UPDATE(resolved_at) ON daily_alerts TO iiitgsolve_api;
 GRANT SELECT, INSERT ON submissions TO iiitgsolve_api;
 GRANT INSERT ON submission_sources, submission_outbox TO iiitgsolve_api;
+\if :{?closed_beta}
+\else
 DO $$ BEGIN
  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='iiitgsolve_worker') THEN
   CREATE ROLE iiitgsolve_worker LOGIN PASSWORD 'worker-development-only';
  END IF;
 END $$;
+\endif
 GRANT USAGE ON SCHEMA public TO iiitgsolve_worker;
 GRANT SELECT,DELETE,UPDATE ON submission_outbox TO iiitgsolve_worker;
 GRANT SELECT(id,version_id,language),UPDATE(state) ON submissions TO iiitgsolve_worker;
@@ -75,9 +84,14 @@ GRANT SELECT,INSERT ON integrity_entries TO iiitgsolve_api;
 GRANT SELECT ON championship_net,championship_awards TO iiitgsolve_api;
 GRANT SELECT,INSERT ON championship_snapshots TO iiitgsolve_api;
 GRANT EXECUTE ON FUNCTION lock_championship_inputs() TO iiitgsolve_api;
+\if :{?closed_beta}
+REVOKE ALL ON rehearsal_allocations,finalist_reviews,rehearsal_approvals,rehearsal_payouts FROM iiitgsolve_api;
+REVOKE EXECUTE ON FUNCTION lock_rehearsal_policy() FROM iiitgsolve_api;
+\else
 GRANT SELECT ON rehearsal_allocations TO iiitgsolve_api;
 GRANT SELECT,INSERT ON finalist_reviews,rehearsal_approvals,rehearsal_payouts TO iiitgsolve_api;
 GRANT EXECUTE ON FUNCTION lock_rehearsal_policy() TO iiitgsolve_api;
+\endif
 GRANT SELECT,INSERT ON announcements TO iiitgsolve_api;
 GRANT SELECT ON archived_targets TO iiitgsolve_api;
 GRANT SELECT,INSERT ON practice_submissions TO iiitgsolve_api;

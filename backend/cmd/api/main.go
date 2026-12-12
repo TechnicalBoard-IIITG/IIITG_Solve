@@ -38,7 +38,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	service := auth.Service{DB: db, Store: store, Deliver: auth.Mailer(os.Getenv("SMTP_ADDRESS"), local), SecureCookies: !local}
+	beta := os.Getenv("CLOSED_BETA")
+	if beta != "" && beta != "true" {
+		log.Fatal("set CLOSED_BETA=true or omit it")
+	}
+	if beta == "true" && (local || os.Getenv("S3_LOCAL_HTTP") == "true" || os.Getenv("SMTP_ADDRESS") == "" || os.Getenv("MOCK_RUN_URL") != "" || os.Getenv("BETA_APPROVAL_REF") == "") {
+		log.Fatal("closed beta requires an approval reference, secure storage and mail, and no mock runs")
+	}
+	service := auth.Service{ClosedBeta: beta == "true", DB: db, Store: store, Deliver: auth.Mailer(os.Getenv("SMTP_ADDRESS"), local), SecureCookies: !local}
 	service.ValidatorURL = os.Getenv("VALIDATOR_URL")
 	service.MockRunURL = os.Getenv("MOCK_RUN_URL")
 	service.Register(router)

@@ -14,12 +14,7 @@ from collections import Counter, defaultdict
 import aiohttp
 import psutil
 import psycopg
-from fixture import seed
-
-SOURCES = {
-    "python": "n = int(input())\nprint(n * (n + 1) // 2)\n",
-    "cpp": "#include <iostream>\nint main(){int n;std::cin>>n;std::cout<<n*(n+1)/2;}\n",
-}
+from fixture import SOURCES, seed
 
 
 def stats(values):

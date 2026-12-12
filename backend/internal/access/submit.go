@@ -33,6 +33,11 @@ func (s Service) submit(ctx context.Context, token []byte, key string, in submis
 		if err != nil {
 			return nil, err
 		}
+		// Acknowledgement may lag behind submission, but beta entrants must
+		// already have accepted the monitoring notice for this target.
+		if s.ClosedBeta && in.Replay == nil {
+			return nil, invalid
+		}
 		var id string
 		err = tx.QueryRowContext(ctx, `INSERT INTO submission_sources(owner_id,source_code) VALUES($1,$2) RETURNING id`, a.id, in.Source).Scan(&id)
 		if err != nil {

@@ -41,6 +41,7 @@ func codeDigest(browser, code string) []byte {
 }
 
 type Service struct {
+	ClosedBeta    bool
 	MockRunURL    string
 	ValidatorURL  string
 	Store         *problems.Store

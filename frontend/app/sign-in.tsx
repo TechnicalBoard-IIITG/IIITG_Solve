@@ -27,9 +27,9 @@ export default function SignIn() {
     setProfile(await response.json());
     const access = await fetch("/api/v1/me/access", { cache: "no-store" });
     if (access.ok) {
-      const { permissions,id } = await access.json();setAccount(id);
+      const { permissions,id,closed_beta } = await access.json();setAccount(id);
       setMayOpenBank(permissions.includes("problem.author") || permissions.includes("problem.review"));
-      setMayCloseMonth(["event.manage","prize.approve","integrity.review"].some(p => permissions.includes(p)));
+      setMayCloseMonth(permissions.includes("event.manage") || (!closed_beta && ["prize.approve","integrity.review"].some(p => permissions.includes(p))));
       setMaySchedule(permissions.includes("event.manage"));
       setMayReviewReplays(permissions.includes("integrity.review"));
     } else {setMayCloseMonth(false);setMayOpenBank(false);setMaySchedule(false);setMayReviewReplays(false);}
@@ -80,7 +80,7 @@ export default function SignIn() {
     {profile && maySchedule && <p><a href="/event-operations">Manage announcements, incidents and future policies</a></p>}
     {profile && mayReviewReplays && <p><a href="/replay-review">Review editor recordings</a></p>}
     {profile && <p><a href="/integrity">Integrity cases and notices</a></p>}
-    {profile && mayCloseMonth && <p><a href="/championship">Championship closure and prize rehearsal</a></p>}
+    {profile && mayCloseMonth && <p><a href="/championship">Championship closure</a></p>}
     {profile && <p><a href="/profile">My history and championship winners</a></p>}
     {profile && <p><a href="/archive">Event archive and practice</a></p>}
     {profile && maySchedule && <p><a href="/operations-health">Operational health</a></p>}

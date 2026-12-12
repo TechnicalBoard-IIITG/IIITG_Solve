@@ -2,10 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
-const actions = [
+const closureActions = [
   ["check", "Check closure blockers", "event.manage"],
   ["freeze", "Freeze standings", "event.manage"],
   ["snapshots", "Read standings snapshots", "event.manage"],
+];
+const allActions = [
+  ...closureActions,
   ["allocations", "Review rehearsal allocations", "prize.approve"],
   ["verify", "Verify a supervised finalist check", "integrity.review"],
   ["approve", "Approve rehearsal allocation", "prize.approve"],
@@ -13,6 +16,8 @@ const actions = [
 ];
 
 export default function Championship() {
+  const [beta,setBeta] = useState(true);
+  const actions = beta ? closureActions : allActions;
   const [permissions, setPermissions] = useState<string[]>([]);
   const [csrf, setCsrf] = useState("");
   const [action, setAction] = useState("");
@@ -23,10 +28,11 @@ export default function Championship() {
     async function init() {
       const [access, profile] = await Promise.all(["me/access", "me"].map(path => fetch("/api/v1/" + path, {cache:"no-store"})));
       if (!access.ok || !profile.ok) throw Error("Sign in with an authorised staff account.");
-      const grants: string[] = (await access.json()).permissions;
+      const { permissions: grants, closed_beta } = await access.json();
+      setBeta(closed_beta);
       setPermissions(grants);
       setCsrf((await profile.json()).csrf);
-      setAction(actions.find(([, , permission]) => grants.includes(permission))?.[0] ?? "");
+      setAction((closed_beta ? closureActions : allActions).find(([, , permission]) => grants.includes(permission))?.[0] ?? "");
     }
     void init().catch(error => setMessage(error.message));
   }, []);
@@ -42,7 +48,7 @@ export default function Championship() {
         method:"POST", headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},
         body: JSON.stringify({...data, version:Number(data.version ?? 0)}),
       });
-      if (!response.ok) throw Error(response.status === 409 ? "Action blocked. Check closure blockers, snapshot version and prize eligibility." : "Request failed (" + response.status + ").");
+      if (!response.ok) throw Error(response.status === 409 ? "Action blocked. Check closure blockers, snapshot version and permissions." : "Request failed (" + response.status + ").");
       setResult(JSON.stringify(await response.json(), null, 2));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Request failed.");

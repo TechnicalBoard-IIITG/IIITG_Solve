@@ -1,5 +1,6 @@
 "use client";
 
+import Reconciliation from "./reconciliation";
 import {FormEvent, useCallback, useEffect, useState} from "react";
 
 type Target={id:string;position:number;version:string;versions:string[]};
@@ -52,6 +53,7 @@ export default function Operations(){
  <p><label>Reason shown to students <textarea name="reason" maxLength={500} required/></label></p>
  {action==="cancel" && <p>Cancellation closes entry and reverses this event’s awards.</p>}
  <button disabled={busy||!csrf}>Apply event change</button></>}</form>
+ {event && <Reconciliation key={event.id+":"+event.revision} id={event.id}/>}
  <h2>Publish an announcement</h2>
  <form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);
  void save("admin/announcements",{division:f.get("division"),title:f.get("title"),body:f.get("body")});}}>

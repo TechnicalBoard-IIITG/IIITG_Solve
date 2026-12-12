@@ -85,8 +85,13 @@ def check():
     assert sql(f"SELECT count(*) FROM event_incidents WHERE event_id='{event}'")==str(revision)
     assert student.get("event-notices")[0]["action"]=="cancel"
 
-    cid=sql("SELECT id FROM contests WHERE division='senior' AND closes_at>now() LIMIT 1")
-    admin.post("admin/events/"+cid+"/actions",{"action":"cancel","revision":0,"reason":"Senior fixture cancelled"})
+    cid=sql("SELECT id FROM contests WHERE division='senior' AND closes_at>now() AND incident_state='normal' ORDER BY opens_at LIMIT 1")
+    pending = sql(f"SELECT id FROM contest_questions WHERE contest_id='{cid}' AND answer IS NULL LIMIT 1")
+    assert pending
+    current_revision = int(sql(f"SELECT revision FROM contests WHERE id='{cid}'"))
+    admin.post("admin/events/"+cid+"/actions",{"action":"cancel","revision":current_revision,"reason":"Senior fixture cancelled"})
+    assert all(q["id"] != pending for q in admin.get("admin/contests/questions"))
+    admin.post("admin/contests/questions/" + pending, {"answer": "Late answer"}, 409)
     assert sql(f"SELECT count(*) FROM contest_solve_scores WHERE contest_id='{cid}'")=="0"
     assert all(n["reason"]!="Senior fixture cancelled" for n in student.get("event-notices"))
     current=date.fromisoformat(sql("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date"))

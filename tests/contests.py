@@ -140,6 +140,15 @@ def check():
     api(senior[0],"archive/"+senior_slot,404)
     closed = [n["kind"] for n in notices(juniors[0][0]) if n["id"] == ids["junior"]]
     assert closed == ["result"]
+    # An already loaded form must respect later incident decisions.
+    questions = "contests/" + ids["senior"] + "/questions"
+    body = {"question": "Is zero allowed?"}
+    pending = json.loads(api(senior[0], questions, 200, body, senior[1]))["id"]
+    actions = "admin/events/" + ids["senior"] + "/actions"
+    coordinator.post(actions, {"action": "pause", "reason": "Drill", "revision": 0})
+    api(senior[0], questions, 404, body, senior[1])
+    coordinator.post(actions, {"action": "resume", "reason": "Drill", "revision": 1})
+    assert any(q["id"] == pending for q in coordinator.get("admin/contests/questions"))
     print("Passed two-division contest draw, registration, timed admission, clarifications, ties and monthly scoring")
 
 
