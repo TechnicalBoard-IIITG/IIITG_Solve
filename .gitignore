@@ -3,3 +3,6 @@ frontend/.next/
 frontend/*.tsbuildinfo
 .env
 __pycache__/
+/AGENTS.md
+/.playwright-mcp/
+/.orchestrator/

@@ -41,6 +41,16 @@ Only an authorised operator with database access should import real records. The
 
 Keep project Markdown in `docs/`. Update the overview, roadmap and affected design or setup notes in the same change as the feature they describe.
 
+## UI design reference
+
+Open [IIITGSolve UI.fig](IIITGSolve%20UI.fig) in OpenPencil before editing a screen. Start with **Master reference · Light & Dark** for the terminal-inspired palette and layout. **Main site**, **Student pages**, and **Staff pages** cover site navigation and screens. **Problem workspaces** and **Responsive patterns** show the algorithm workspace on desktop and mobile.
+
+Preview the [student home](student-home.png) and [problem workspace](problem-workspace.png). Start in dark mode unless the user has saved a theme preference. Expose the theme control to keyboard and screen-reader users. Use Inter for prose and Consolas or a monospace fallback for navigation, data and code. Use amber for primary actions and blue for links.
+
+Use 24 px gutters and 20–24 px pane padding on wide portal screens. In the workspace, keep navigation and timing at the top, the language and plain-text controls beside the filename, and Run and Submit together at the bottom of the editor. Keep those actions above the test results so the controls stay in place when a verdict arrives.
+
+The workspace design follows LeetCode’s algorithm workflow: the problem statement and private submission history sit beside the editor and testcase/result tray. On mobile, switch between those panes with tabs. **Run** checks an example or custom input without awarding points. **Submit** creates a private receipt, queues the solution against the pinned hidden tests, and shows the judge’s verdict when available. Archive practice uses unranked judging. The function-style example illustrates starter code and a judge wrapper; use the interface defined by each problem package. The [judging guide](judging.md) documents current judge behavior. The design does not add system-design rounds, collaborative editing, a file explorer, or a shell.
+
 ## Student workspace and mock runs
 
 Open an active daily problem from a rostered student's account page. The workspace displays the pinned revision’s statement, constraints, examples, limits and starter code. Switch between Python and C++ or choose the plain-text editor. Each language has its own draft in the current tab, scoped to the account and event. When browser storage is disabled, drafts are kept in memory.
