@@ -23,11 +23,11 @@ const timeLabels = {
 export default function Notifications() {
   const report = useReport<Notice[]>("notifications", 30000);
   const items = report?.data ?? [];
-  const status = report?.error ?? (report ? "No current reminders or announcements." : "Loading reminders…");
+  const status = report?.error ?? (report ? "No new announcements." : "Loading reminders…");
   return (
     <section style={{ overflowWrap: "anywhere" }}>
       <h2>Reminders and announcements</h2>
-      {!items.length && <p>{status}</p>}
+      {!items.length && <><p>{status}</p>{report && !report.error && <p>Contest reminders will appear here.</p>}</>}
       {items.length > 0 && (
         <ul>
           {items.map((n) => (

@@ -1,5 +1,77 @@
-.columns { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2rem; }
-.columns section { min-width:0; }
-.columns textarea { display:block; width:100%; box-sizing:border-box; font: 1rem monospace; }
-.columns pre { padding:.75rem; background:#f1f3f5; color:#17202a; overflow:auto; }
-@media(max-width:800px){ .columns {grid-template-columns:minmax(0,1fr);} }
+.workspacePage { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 0 34px; }
+.workspaceTop { display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--muted); font: 0.875rem Consolas, monospace; }
+.workspaceTop a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+.workspaceTop a:hover { color: var(--ink); }
+.workspaceBrand { display: flex; align-items: center; gap: 8px; color: var(--ink) !important; font: 700 18px Inter, system-ui, sans-serif; }
+.workspaceBrand span { color: var(--accent); font-size: 0.875rem; }
+.workspaceTop > i { height: 24px; border-left: 1px solid var(--line); }
+.topTitle { margin: 0 auto; color: var(--ink); font-weight: 700; }
+.topDeadline { color: var(--accent); white-space: nowrap; }
+.mobileTabs { display: none; }
+.columns { display: grid; grid-template-columns: minmax(350px, .635fr) minmax(0, 1fr); gap: 12px; width: calc(100% - 24px); max-width: 1416px; margin: 12px auto 0; align-items: stretch; }
+.columns > section { min-width: 0; min-height: min(770px, calc(100vh - 130px)); margin: 0; padding: 0 23px 22px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.panelTitle { display: flex; align-items: center; gap: 24px; height: 46px; margin: 0 -23px 28px; padding: 0 22px; border-bottom: 1px solid var(--line); background: #1b1d24; color: var(--muted); font: 600 0.875rem Consolas, monospace; }
+html[data-theme="light"] .panelTitle { background: var(--raised); }
+.panelTitle > span:first-child:not(.fileLanguage) { color: var(--link); }
+.panelTitle > span:nth-child(2):not(.toolbarSpacer) { color: var(--muted); }
+.fileLanguage { color: var(--accent) !important; }
+.panelTitle b { color: var(--ink); font-size: 14px; }
+.toolbarSpacer { flex: 1; }
+.problemTitle { margin-bottom: 24px; }
+.problemTitle h1 { margin: 12px 0 0; font-size: 32px; letter-spacing: -.04em; }
+.eyebrow { color: var(--accent); font: 600 0.875rem Consolas, monospace; }
+.statement { color: var(--ink); line-height: 1.7; }
+.statement > :first-child { margin-top: 0; }
+.columns h2 { margin: 25px 0 10px; font-size: 16px; }
+.columns h3 { margin: 16px 0 10px; font: 600 14px Consolas, monospace; }
+.columns p { color: var(--muted); }
+.columns pre { margin: 8px 0 14px; padding: 12px 14px; border-color: var(--line); border-radius: 4px; background: #0c0d10; font-size: 0.875rem; }
+html[data-theme="light"] .columns pre { background: var(--raised); }
+.limits { display: flex; justify-content: space-between; gap: 24px; margin: 48px 0 0; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font: 0.875rem Consolas, monospace; }
+.limits b { margin-left: 26px; color: var(--ink); font-weight: 400; }
+.example { margin: 18px 0 0; padding-top: 1px; }
+.example h3 { color: var(--link); }
+.example pre { margin: 7px 0 14px; }
+.editorPanel { padding: 0 !important; overflow: hidden !important; }
+.editorPanel > .panelTitle { margin: 0; padding: 0 20px; height: 52px; }
+.editorToolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--raised); }
+.editorToolbar label { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.875rem; }
+.editorToolbar select { min-width: 130px; min-height: 36px; padding: 4px 10px; background: var(--panel); }
+.plainToggle { white-space: nowrap; }
+.plainToggle input { width: 16px; min-height: 16px; }
+.editorPanel textarea { min-height: 340px; border: 0; border-radius: 0; background: #14161b; }
+.actions { display: flex; align-items: center; gap: 12px; min-height: 78px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
+.actions > span { margin-right: auto; color: var(--muted); font: 0.875rem Consolas, monospace; }
+.actions section { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; }
+.actions h3, .actions section > p, .actions label, .actions output { display: none; }
+.actions button { min-height: 44px; }
+.actions section button:last-of-type { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.workspaceTop button { min-height: 36px; margin-left: 0; padding: 0 12px; }
+@media(max-width: 800px) {
+  .workspacePage { padding-bottom: 20px; }
+  .workspaceTop { gap: 14px; padding: 0 14px; }
+  .workspaceTop > a:nth-of-type(2), .workspaceTop > i { display: none; }
+  .topTitle { display: none; }
+  .mobileTabs { display: grid; grid-template-columns: 1fr 1fr; width: calc(100% - 28px); margin: 12px auto 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  .mobileTabs button { border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+  .mobileTabs button[aria-pressed="true"] { background: var(--raised); color: var(--accent); }
+  .columns { grid-template-columns: minmax(0,1fr); width: calc(100% - 28px); margin-top: 10px; }
+  .columns > section { min-height: auto; max-height: none; }
+  .columns.showProblem > section[aria-label="Solution workspace"], .columns.showEditor > section[aria-label="Problem description"] { display: none; }
+  .columns.showEditor > section[aria-label="Solution workspace"] { grid-row: 1; }
+  .limits { margin-top: 28px; }
+}
+@media(max-width: 520px) {
+  .workspaceTop { height: 54px; gap: 10px; }
+  .workspaceBrand { font-size: 15px; }
+  .workspaceTop > a:nth-of-type(1) { display: none; }
+  .topDeadline { font-size: 0.875rem; }
+  .columns > section { padding: 0 16px 18px; }
+  .panelTitle { margin-right: -16px; margin-left: -16px; padding: 0 16px; }
+  .problemTitle h1 { font-size: 27px; }
+  .editorToolbar { align-items: start; height: auto; min-height: 52px; flex-direction: column; padding: 10px 14px; }
+  .actions { align-items: stretch; flex-direction: column; padding: 12px; }
+  .actions > span { margin: 0; }
+  .actions section { width: 100%; }
+  .actions button { flex: 1; }
+}

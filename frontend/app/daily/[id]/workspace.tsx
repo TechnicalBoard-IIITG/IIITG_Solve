@@ -9,11 +9,13 @@ import {ReplayBuffer,recoverUploads} from "./replay-buffer";
 import Monitoring from "./monitoring";
 import Runs from "./runs";
 import styles from "./workspace.module.css";
+import ThemeToggle from "../../theme-toggle";
 
 type Problem = {event_id:string; title:string; statement:string; constraints:string; division:string; closes_at:string;
   limits:{time_ms:number;memory_mib:number;output_bytes:number}; examples:{input:string;expected:string}[]; starters:Record<string,string>};
 
-function Workspace({problem,account,beta}:{problem:Problem;account:string;beta:boolean}) {
+function Workspace({problem,account,beta,contest}:{problem:Problem;account:string;beta:boolean;contest:boolean}) {
+  const [activePane,setActivePane]=useState<"problem"|"editor">("problem");
   const [session,setSession]=useState<{id:string;csrf:string}|null>(null);
   const [language,setLanguage]=useState<Model>("python");
   const [plain,setPlain]=useState(false);
@@ -57,25 +59,25 @@ function Workspace({problem,account,beta}:{problem:Problem;account:string;beta:b
     try{sessionStorage.setItem(draftKey+language,code);}catch{ /* Keep the in-memory draft. */ }
   };
   return <>
-    <h1>{problem.title}</h1>
-    <p>{problem.division} division · Closes {new Date(problem.closes_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</p>
-    <div className={styles.columns}><section aria-label="Problem description">
-      <Markdown skipHtml components={{img:()=>null}}>{problem.statement}</Markdown>
+    <div className={styles.mobileTabs} aria-label="Workspace panels"><button aria-pressed={activePane==="problem"} onClick={()=>setActivePane("problem")}>Problem</button><button aria-pressed={activePane==="editor"} onClick={()=>setActivePane("editor")}>Code &amp; results</button></div>
+    <div className={`${styles.columns} ${activePane==="problem"?styles.showProblem:styles.showEditor}`}><section aria-label="Problem description">
+      <div className={styles.panelTitle}><span>DESCRIPTION</span><span>SUBMISSIONS</span></div>
+      <div className={styles.problemTitle}><span className={styles.eyebrow}>{contest ? "SUNDAY CONTEST / A" : "DAILY / "+problem.division.toUpperCase()}</span><h1>{contest ? "A. " : ""}{problem.title}</h1></div>
+      <div className={styles.statement}><Markdown skipHtml components={{img:()=>null}}>{problem.statement}</Markdown></div>
       <h2>Constraints</h2><Markdown skipHtml components={{img:()=>null}}>{problem.constraints}</Markdown>
-      <p>{problem.limits.time_ms} ms · {problem.limits.memory_mib} MiB · {problem.limits.output_bytes} output bytes</p>
-      {problem.examples.map((ex,i)=><section key={i}><h3>Example {i+1}</h3><strong>Input</strong><pre>{ex.input}</pre><strong>Expected output</strong><pre>{ex.expected}</pre></section>)}
-    </section><section aria-label="Solution workspace"><h2>Solution</h2>
+      <div className={styles.limits}><span>TIME LIMIT <b>{problem.limits.time_ms} ms</b></span><span>MEMORY <b>{problem.limits.memory_mib} MiB</b></span></div>
+      {problem.examples.map((ex,i)=><section className={styles.example} key={i}><h3>Example {String(i+1).padStart(2,"0")}</h3><strong>Input</strong><pre>{ex.input}</pre><strong>Expected output</strong><pre>{ex.expected}</pre></section>)}
+    </section><section className={styles.editorPanel} aria-label="Solution workspace"><div className={styles.panelTitle}><span className={styles.fileLanguage}>{language==="cpp"?"C++":"py"}</span><b>{language==="cpp"?"solution.cpp":"solution.py"}</b><span className={styles.toolbarSpacer}/></div>
       {!session ? <Monitoring event={problem.event_id} onStart={(id,csrf)=>setSession({id,csrf})}/> : <>
-      <p><label>Language <select value={language} onChange={e=>{const next=e.target.value as Model;emit({kind:"language",model:next});setLanguage(next);}}>{Object.keys(problem.starters).sort().map(k=><option key={k} value={k}>{k==="cpp"?"C++":"Python"}</option>)}</select></label></p>
-      <p><label><input type="checkbox" checked={plain} onChange={e=>setPlain(e.target.checked)}/> Use plain-text editor</label></p>
+      <div className={styles.editorToolbar}><label>Language <select value={language} onChange={e=>{const next=e.target.value as Model;emit({kind:"language",model:next});setLanguage(next);}}>{Object.keys(problem.starters).sort().map(k=><option key={k} value={k}>{k==="cpp"?"C++":"Python"}</option>)}</select></label><label className={styles.plainToggle}><input type="checkbox" checked={plain} onChange={e=>setPlain(e.target.checked)}/> Plain text</label></div>
       {plain ? <label>Solution code<textarea rows={18} spellCheck={false} value={sources[language]} onPaste={e=>emit({kind:"paste",model:language,length:e.clipboardData.getData("text").length})} onChange={e=>{const input=e.nativeEvent as InputEvent;change(e.target.value,undefined,input.inputType==="historyUndo"?"undo":input.inputType==="historyRedo"?"redo":undefined);}}/></label> :
         <CodeEditor key={language} language={language} initial={sources[language]} onChange={change} onPaste={length=>emit({kind:"paste",model:language,length})} onError={()=>setPlain(true)}/>}
-      {beta ? <p>Sample and custom runs are unavailable during the closed beta.</p> : <Runs onRun={()=>emit({kind:"run",model:language})} event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>}
+      <div className={styles.actions}><span>Draft saved in this browser</span>{beta ? <p>Sample and custom runs are unavailable during the closed beta.</p> : <Runs onRun={()=>emit({kind:"run",model:language})} event={problem.event_id} language={language} source={sources[language]} examples={problem.examples.length}/>}
       <Submission mark={attempt=>{
         emit({kind:"submit",attempt,model:language});
         const buffer=recorder.current;
         return buffer?{session_id:buffer.id,last_ack:buffer.ack}:undefined;
-      }} event={problem.event_id} account={account} language={language} source={sources[language]}/>
+      }} event={problem.event_id} account={account} language={language} source={sources[language]}/></div>
       </>}
     </section></div>
   </>;
@@ -126,9 +128,7 @@ export default function ProblemPage({params,contest=false}:{params:Promise<{id:s
     refresh();const timer=setInterval(refresh,5000);
     return ()=>{controller.abort();clearInterval(timer);};
   },[id]);
-  return <main><a href="/">Student account</a>
-    {contest && <> / <a href="/contests">Contest problems and clarifications</a>
-      {problem && deadline!==null && <p>Time remaining: {Math.floor(remaining/60)}m {remaining%60}s</p>}</>}
+  return <main className={`${styles.workspacePage} workspace-page`}><div className={styles.workspaceTop}><a className={styles.workspaceBrand} href="/" aria-label="IIITGSolve dashboard"><span>▰</span>IIITGSolve</a><i aria-hidden="true"/><a href="/">‹ Dashboard</a>{contest && <a href="/contests">Sunday contest</a>}<span className={styles.topTitle}>{contest ? "A / " : ""}{problem?.title ?? "Problem"}</span>{contest && deadline!==null && <span className={styles.topDeadline}>Ends {Math.floor(remaining/60)}:{String(remaining%60).padStart(2,"0")} IST</span>}<ThemeToggle/></div>
     {notice && <p role="status">{notice}</p>}
-    {problem?.event_id===id?<Workspace beta={beta} key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
+    {problem?.event_id===id?<Workspace beta={beta} contest={contest} key={id} problem={problem} account={account}/>:<p role="status">{message}</p>}</main>;
 }
