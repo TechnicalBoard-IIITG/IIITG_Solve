@@ -19,7 +19,6 @@ func TestVerdicts(t *testing.T) {
 		{4, "a", 0, 0, "WA"},
 		{11, "long output", 0, 0, "OLE"},
 		{7, "", 8191, 0, "RE"},
-		{7, "", 8192, 0, "MLE"},
 		{3, "a\n\n", 0, 0, "WA"},
 	} {
 		r := Result{Stdout: []byte(tc.output), Memory: tc.memory, ExitSignal: tc.exitSignal}

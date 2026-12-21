@@ -152,6 +152,9 @@ func (w Worker) Step(ctx context.Context) (bool, error) {
 	if err == nil {
 		return true, w.finish(ctx, j, state)
 	}
+	if errors.Is(err, lostLease) {
+		return true, err
+	}
 	if j.attempts >= 3 {
 		return true, w.finish(ctx, j, "IE")
 	}

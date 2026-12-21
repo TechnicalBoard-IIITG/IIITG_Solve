@@ -348,5 +348,55 @@ func TestWorkerLeaseSafetyAndVerdictFlow(t *testing.T) {
 		if creates.Load() != 1 {
 			t.Fatalf("create calls = %d, want 1", creates.Load())
 		}
+		for _, call := range stub.recorded() {
+			if strings.Contains(call.query, "SET case_index=case_index+1") {
+				t.Fatal("unexpected case_index advance after WA")
+			}
+		}
+	})
+
+	t.Run("step returns lostLease without retry write when evaluate loses lease", func(t *testing.T) {
+		store, digest := newFixtureStore(t)
+		client := newFixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				w.WriteHeader(http.StatusCreated)
+				_ = json.NewEncoder(w).Encode(map[string]string{"token": "tok-lost"})
+				return
+			}
+			t.Error("unexpected poll after losing lease on token save")
+		})
+		stub := &stubDB{
+			query: func(query string, _ []driver.Value) (driver.Rows, error) {
+				if strings.Contains(query, "WITH next AS") {
+					return &stubRows{
+						cols: []string{"submission_id", "lease", "token", "case_index", "attempts", "generation", "practice"},
+						data: [][]driver.Value{{"sub-5", "lease-5", "", int64(0), int64(1), int64(1), false}},
+					}, nil
+				}
+				return &stubRows{
+					cols: []string{"language", "source_code", "digest"},
+					data: [][]driver.Value{{"python", "print(int(input())*2)", digest}},
+				}, nil
+			},
+			exec: func(query string, _ []driver.Value) (driver.Result, error) {
+				if strings.Contains(query, "SET judge_token=$3") {
+					return driver.RowsAffected(0), nil
+				}
+				return driver.RowsAffected(1), nil
+			},
+		}
+		db := stub.open()
+		defer db.Close()
+
+		w := Worker{DB: db, Client: client, Store: store}
+		worked, err := w.Step(context.Background())
+		if !worked || !errors.Is(err, lostLease) {
+			t.Fatalf("Step = (%v, %v), want (true, lostLease)", worked, err)
+		}
+		for _, call := range stub.recorded() {
+			if strings.Contains(call.query, "SET lease=NULL,lease_until=NULL") || strings.Contains(call.query, "DELETE FROM submission_outbox") {
+				t.Fatalf("unexpected follow-up write after lostLease: %s", call.query)
+			}
+		}
 	})
 }

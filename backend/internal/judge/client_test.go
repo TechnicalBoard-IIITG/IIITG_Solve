@@ -130,6 +130,33 @@ func TestClientCreateAndPollBoundaries(t *testing.T) {
 		})
 	}
 
+	t.Run("create rejects http redirect without following", func(t *testing.T) {
+		var hitTarget atomic.Bool
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/elsewhere" {
+				hitTarget.Store(true)
+				w.WriteHeader(http.StatusCreated)
+				_ = json.NewEncoder(w).Encode(map[string]string{"token": "should_not_follow"})
+				return
+			}
+			http.Redirect(w, r, "/elsewhere", http.StatusFound)
+		}))
+		defer srv.Close()
+
+		c, err := NewClient(srv.URL, "fixture-secret")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.http.Transport = srv.Client().Transport
+
+		if _, err := c.create(context.Background(), map[string]string{}); err == nil {
+			t.Fatal("expected error for redirect, got nil")
+		}
+		if hitTarget.Load() {
+			t.Fatal("client followed redirect target")
+		}
+	})
+
 	t.Run("poll rejects invalid token locally", func(t *testing.T) {
 		var calls atomic.Int32
 		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
