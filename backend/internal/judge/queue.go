@@ -110,8 +110,14 @@ func (w Worker) evaluate(ctx context.Context, j job) (string, error) {
 			if state != "AC" || j.index+1 == len(p.Cases) {
 				return state, nil
 			}
-			_, err = w.DB.ExecContext(ctx, `UPDATE submission_outbox SET case_index=case_index+1,judge_token=NULL,attempts=0,lease=NULL,lease_until=NULL,available_at=now() WHERE submission_id=$1 AND lease=$2 AND lease_until>now()`, j.id, j.lease)
-			return "", err
+			result, err := w.DB.ExecContext(ctx, `UPDATE submission_outbox SET case_index=case_index+1,judge_token=NULL,attempts=0,lease=NULL,lease_until=NULL,available_at=now() WHERE submission_id=$1 AND lease=$2 AND lease_until>now()`, j.id, j.lease)
+			if err != nil {
+				return "", err
+			}
+			if n, _ := result.RowsAffected(); n != 1 {
+				return "", lostLease
+			}
+			return "", nil
 		}
 		select {
 		case <-ctx.Done():
@@ -151,8 +157,14 @@ func (w Worker) Step(ctx context.Context) (bool, error) {
 	}
 	// A known terminal internal error needs a new execution. On transport errors
 	// keep the existing token so recovery resumes polling the same execution.
-	_, err = w.DB.ExecContext(ctx, `UPDATE submission_outbox SET lease=NULL,lease_until=NULL,
+	result, err := w.DB.ExecContext(ctx, `UPDATE submission_outbox SET lease=NULL,lease_until=NULL,
  available_at=now()+interval '2 seconds' * attempts,judge_token=CASE WHEN $3 THEN NULL ELSE judge_token END
  WHERE submission_id=$1 AND lease=$2 AND lease_until>now()`, j.id, j.lease, errors.Is(err, errJudgeInternal))
-	return true, err
+	if err != nil {
+		return true, err
+	}
+	if n, _ := result.RowsAffected(); n != 1 {
+		return true, lostLease
+	}
+	return true, nil
 }
