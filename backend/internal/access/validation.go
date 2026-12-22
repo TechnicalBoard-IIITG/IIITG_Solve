@@ -6,13 +6,52 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
 	"iiitgsolve/backend/internal/problems"
 )
 
-var validatorUnavailable = errors.New("validation worker unavailable")
+const maxValidatorResponse = 64 << 10
+
+var (
+	validatorUnavailable = errors.New("validation worker unavailable")
+	validatorClient      = &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+)
+
+func callValidator(ctx context.Context, url string, pkg []byte) (problems.Report, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(pkg))
+	if err != nil {
+		return problems.Report{}, validatorUnavailable
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := validatorClient.Do(req)
+	if err != nil {
+		return problems.Report{}, validatorUnavailable
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return problems.Report{}, validatorUnavailable
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxValidatorResponse+1))
+	if err != nil || len(body) > maxValidatorResponse {
+		return problems.Report{}, validatorUnavailable
+	}
+	var report problems.Report
+	dec := json.NewDecoder(bytes.NewReader(body))
+	if err = dec.Decode(&report); err != nil || report.Message == "" {
+		return problems.Report{}, validatorUnavailable
+	}
+	if err = dec.Decode(&struct{}{}); err != io.EOF {
+		return problems.Report{}, validatorUnavailable
+	}
+	return report, nil
+}
 
 func (s Service) validateVersion(ctx context.Context, t []byte, id string) (any, error) {
 	v, err := s.version(ctx, t, id)
@@ -24,22 +63,9 @@ func (s Service) validateVersion(ctx context.Context, t []byte, id string) (any,
 	}
 	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "POST", s.ValidatorURL, bytes.NewReader(v.Package))
+	report, err := callValidator(ctx, s.ValidatorURL, v.Package)
 	if err != nil {
 		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, validatorUnavailable
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
-		return nil, validatorUnavailable
-	}
-	var report problems.Report
-	if err = json.NewDecoder(resp.Body).Decode(&report); err != nil || report.Message == "" {
-		return nil, validatorUnavailable
 	}
 	data, err := json.Marshal(report)
 	if err != nil {
