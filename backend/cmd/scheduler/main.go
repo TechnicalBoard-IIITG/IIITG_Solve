@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"os"
 	"os/signal"
@@ -76,19 +77,27 @@ func main() {
 }
 
 func retentionConfig() (int, *problems.Store) {
-	value := os.Getenv("REPLAY_RETENTION_DAYS")
-	if value == "" {
-		return 0, nil
-	}
-	days, err := strconv.Atoi(value)
-	if err != nil || days < 1 || days > 3650 {
-		log.Fatal("REPLAY_RETENTION_DAYS must be between 1 and 3650")
-	}
-	store, err := problems.NewStore(os.Getenv("S3_ENDPOINT"), os.Getenv("S3_BUCKET"), os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), os.Getenv("S3_LOCAL_HTTP") != "true")
+	days, store, err := loadRetentionConfig(os.Getenv)
 	if err != nil {
 		log.Fatal(err)
 	}
 	return days, store
+}
+
+func loadRetentionConfig(getenv func(string) string) (int, *problems.Store, error) {
+	value := getenv("REPLAY_RETENTION_DAYS")
+	if value == "" {
+		return 0, nil, nil
+	}
+	days, err := strconv.Atoi(value)
+	if err != nil || days < 1 || days > 3650 {
+		return 0, nil, errors.New("REPLAY_RETENTION_DAYS must be between 1 and 3650")
+	}
+	store, err := problems.NewStore(getenv("S3_ENDPOINT"), getenv("S3_BUCKET"), getenv("S3_ACCESS_KEY"), getenv("S3_SECRET_KEY"), getenv("S3_LOCAL_HTTP") != "true")
+	if err != nil {
+		return 0, nil, err
+	}
+	return days, store, nil
 }
 
 func runReplayRetention(ctx context.Context, db *sql.DB, days int, store *problems.Store) {

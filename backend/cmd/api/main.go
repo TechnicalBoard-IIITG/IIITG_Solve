@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"iiitgsolve/backend/internal/auth"
 	"iiitgsolve/backend/internal/problems"
 	"log"
@@ -15,40 +16,45 @@ import (
 	_ "github.com/lib/pq"
 )
 
-func main() {
-	db, err := sql.Open("postgres", os.Getenv("DATABASE_URL"))
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer db.Close()
+type apiConfig struct {
+	dbConnections int
+	closedBeta    bool
+	localMail     bool
+	s3LocalHTTP   bool
+	smtpAddress   string
+	validatorURL  string
+	mockRunURL    string
+}
+
+func parseAPIConfig(getenv func(string) string) (apiConfig, error) {
 	// Queue bursts inside the API, leaving connections for judging and scheduling.
-	connections := 24
-	if raw := os.Getenv("API_DB_CONNECTIONS"); raw != "" {
-		connections, err = strconv.Atoi(raw)
+	cfg := apiConfig{
+		dbConnections: 24,
+		localMail:     getenv("AUTH_LOCAL_MAIL") == "true",
+		s3LocalHTTP:   getenv("S3_LOCAL_HTTP") == "true",
+		smtpAddress:   getenv("SMTP_ADDRESS"),
+		validatorURL:  getenv("VALIDATOR_URL"),
+		mockRunURL:    getenv("MOCK_RUN_URL"),
+	}
+	if raw := getenv("API_DB_CONNECTIONS"); raw != "" {
+		connections, err := strconv.Atoi(raw)
 		if err != nil || connections < 1 {
-			log.Fatal("API_DB_CONNECTIONS must be a positive integer")
+			return apiConfig{}, errors.New("API_DB_CONNECTIONS must be a positive integer")
 		}
+		cfg.dbConnections = connections
 	}
-	db.SetMaxOpenConns(connections)
-	db.SetMaxIdleConns(connections)
-	db.SetConnMaxIdleTime(5 * time.Minute)
-	router := chi.NewRouter()
-	local := os.Getenv("AUTH_LOCAL_MAIL") == "true"
-	store, err := problems.NewStore(os.Getenv("S3_ENDPOINT"), os.Getenv("S3_BUCKET"), os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), os.Getenv("S3_LOCAL_HTTP") != "true")
-	if err != nil {
-		log.Fatal(err)
-	}
-	beta := os.Getenv("CLOSED_BETA")
+	beta := getenv("CLOSED_BETA")
 	if beta != "" && beta != "true" {
-		log.Fatal("set CLOSED_BETA=true or omit it")
+		return apiConfig{}, errors.New("set CLOSED_BETA=true or omit it")
 	}
-	if beta == "true" && (local || os.Getenv("S3_LOCAL_HTTP") == "true" || os.Getenv("SMTP_ADDRESS") == "" || os.Getenv("MOCK_RUN_URL") != "" || os.Getenv("BETA_APPROVAL_REF") == "") {
-		log.Fatal("closed beta requires an approval reference, secure storage and mail, and no mock runs")
+	cfg.closedBeta = beta == "true"
+	if cfg.closedBeta && (cfg.localMail || cfg.s3LocalHTTP || cfg.smtpAddress == "" || cfg.mockRunURL != "" || getenv("BETA_APPROVAL_REF") == "") {
+		return apiConfig{}, errors.New("closed beta requires an approval reference, secure storage and mail, and no mock runs")
 	}
-	service := auth.Service{ClosedBeta: beta == "true", DB: db, Store: store, Deliver: auth.Mailer(os.Getenv("SMTP_ADDRESS"), local), SecureCookies: !local}
-	service.ValidatorURL = os.Getenv("VALIDATOR_URL")
-	service.MockRunURL = os.Getenv("MOCK_RUN_URL")
-	service.Register(router)
+	return cfg, nil
+}
+
+func registerHealth(router chi.Router, ping func(context.Context) error) {
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
@@ -56,13 +62,38 @@ func main() {
 	router.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if err := db.PingContext(ctx); err != nil {
+		if err := ping(ctx); err != nil {
 			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ready"}`))
 	})
+}
+
+func main() {
+	cfg, err := parseAPIConfig(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	db, err := sql.Open("postgres", os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(cfg.dbConnections)
+	db.SetMaxIdleConns(cfg.dbConnections)
+	db.SetConnMaxIdleTime(5 * time.Minute)
+	router := chi.NewRouter()
+	store, err := problems.NewStore(os.Getenv("S3_ENDPOINT"), os.Getenv("S3_BUCKET"), os.Getenv("S3_ACCESS_KEY"), os.Getenv("S3_SECRET_KEY"), !cfg.s3LocalHTTP)
+	if err != nil {
+		log.Fatal(err)
+	}
+	service := auth.Service{ClosedBeta: cfg.closedBeta, DB: db, Store: store, Deliver: auth.Mailer(cfg.smtpAddress, cfg.localMail), SecureCookies: !cfg.localMail}
+	service.ValidatorURL = cfg.validatorURL
+	service.MockRunURL = cfg.mockRunURL
+	service.Register(router)
+	registerHealth(router, db.PingContext)
 	server := http.Server{Addr: ":8080", Handler: router, ReadHeaderTimeout: 5 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }
