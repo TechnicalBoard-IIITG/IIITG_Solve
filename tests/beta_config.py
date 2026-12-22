@@ -5,7 +5,11 @@ import os
 import subprocess
 
 command = ["docker", "compose", "-f", "infra/beta/compose.yaml", "config", "--format", "json"]
-env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], "COMPOSE_DISABLE_ENV_FILE": "1"}
+env = {"PATH": os.environ["PATH"], "COMPOSE_DISABLE_ENV_FILE": "1"}
+for key in ("HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "SYSTEMROOT", "ProgramFiles", "ProgramData"):
+    if key in os.environ:
+        env[key] = os.environ[key]
+env.setdefault("HOME", os.environ.get("USERPROFILE", ""))
 env.update({
     "BACKEND_IMAGE": "backend@sha256:" + "a" * 64,
     "FRONTEND_IMAGE": "frontend@sha256:" + "b" * 64,

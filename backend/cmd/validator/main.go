@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -11,7 +12,7 @@ import (
 	"iiitgsolve/backend/internal/validation"
 )
 
-func main() {
+func newHandler() http.Handler {
 	mux := http.NewServeMux()
 	slot := make(chan struct{}, 1)
 	mux.HandleFunc("POST /validate", func(w http.ResponseWriter, r *http.Request) {
@@ -22,8 +23,9 @@ func main() {
 			http.Error(w, "Busy", 429)
 			return
 		}
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, problems.MaxPackage))
 		var p problems.Package
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, problems.MaxPackage)).Decode(&p); err != nil || p.Check() != nil {
+		if err := dec.Decode(&p); err != nil || dec.Decode(&struct{}{}) != io.EOF || p.Check() != nil {
 			http.Error(w, "Invalid package", 400)
 			return
 		}
@@ -37,6 +39,10 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(report)
 	})
-	server := http.Server{Addr: ":8080", Handler: mux, ReadTimeout: 10 * time.Second, WriteTimeout: 40 * time.Second}
+	return mux
+}
+
+func main() {
+	server := http.Server{Addr: ":8080", Handler: newHandler(), ReadTimeout: 10 * time.Second, WriteTimeout: 40 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }
