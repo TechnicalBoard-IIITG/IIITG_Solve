@@ -4,6 +4,7 @@ import { use, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "../../daily/[id]/workspace.module.css";
 import Markdown from "react-markdown";
 import { useReport } from "../../use-report";
+import { TerminalPanel } from "../../portal-shell";
 
 type Problem = {
   event_id: string;
@@ -64,40 +65,41 @@ function Practice({ problem }: { problem: Problem }) {
   }
   return (
     <>
-      <h1>{problem.title}</h1>
+      <p className="page-kicker">~/archive/{problem.event_id.slice(0, 8)}</p>
+      <h1 className="page-title">{problem.title}</h1>
       <div className={styles.columns}>
-        <section>
-          <Markdown>{problem.statement}</Markdown>
-          <h2>Constraints</h2>
-          <Markdown>{problem.constraints}</Markdown>
-          <p>
-            {problem.limits.time_ms} ms · {problem.limits.memory_mib} MiB
-          </p>
-          {problem.examples.map((x, i) => (
-            <section key={i}>
-              <h3>Example {i + 1}</h3>Input<pre>{x.input}</pre>Expected output<pre>{x.expected}</pre>
-            </section>
-          ))}
-          <details>
-            <summary>Editorial</summary>
-            <Markdown>{problem.editorial}</Markdown>
-          </details>
-        </section>
-        <section>
-          <h2>Unranked practice</h2>
-          <p>Practice submissions run against the problem’s tests and earn zero ranked points.</p>
-          <form onSubmit={submit}>
-            <label>
-              Language{" "}
-              <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-                <option value="python">Python</option>
-                <option value="cpp">C++</option>
-              </select>
-            </label>
-            <p>
+        <TerminalPanel title="problem.statement">
+          <div className="panel-body">
+            <Markdown>{problem.statement}</Markdown>
+            <h2>Constraints</h2>
+            <Markdown>{problem.constraints}</Markdown>
+            <p className="stats-note">
+              {problem.limits.time_ms} ms · {problem.limits.memory_mib} MiB
+            </p>
+            {problem.examples.map((x, i) => (
+              <section key={i}>
+                <h3>Example {i + 1}</h3>Input<pre>{x.input}</pre>Expected output<pre>{x.expected}</pre>
+              </section>
+            ))}
+            <details>
+              <summary>Editorial</summary>
+              <Markdown>{problem.editorial}</Markdown>
+            </details>
+          </div>
+        </TerminalPanel>
+        <TerminalPanel title="practice.submit" tag="0 pts">
+          <div className="panel-body">
+            <p className="stats-note">Practice submissions run against the problem’s tests and earn zero ranked points.</p>
+            <form onSubmit={submit}>
               <label>
+                Language
+                <select value={language} onChange={(e) => setLanguage(e.target.value)}>
+                  <option value="python">Python</option>
+                  <option value="cpp">C++</option>
+                </select>
+              </label>
+              <label style={{ width: "100%" }}>
                 Solution
-                <br />
                 <textarea
                   rows={15}
                   spellCheck={false}
@@ -106,13 +108,13 @@ function Practice({ problem }: { problem: Problem }) {
                   onChange={(e) => setSources({ ...sources, [language]: e.target.value })}
                 />
               </label>
+              <button disabled={busy || !token?.data}>Submit for practice</button>
+            </form>
+            <p role="status">
+              {error || token?.error || status?.error || (receipt ? "Practice verdict: " + receipt.state : "")}
             </p>
-            <button disabled={busy || !token?.data}>Submit for practice</button>
-          </form>
-          <p role="status">
-            {error || token?.error || status?.error || (receipt ? "Practice verdict: " + receipt.state : "")}
-          </p>
-        </section>
+          </div>
+        </TerminalPanel>
       </div>
     </>
   );
@@ -122,13 +124,20 @@ export default function ArchiveProblem({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
   const report = useReport<Problem>("archive/" + id);
   return (
-    <main>
-      <a href="/archive">Event archive</a>
+    <main className="page-shell">
+      <p style={{ margin: "0 0 12px" }}><a className="link-cell" href="/archive">‹ Event archive</a></p>
       {report?.data ? (
         <Practice key={id} problem={report.data} />
       ) : (
-        <p role="status">{report?.error ?? "Loading problem…"}</p>
+        <TerminalPanel title="archive.problem">
+          <div className="panel-body">
+            <p role="status">{report?.error ?? "Loading problem…"}</p>
+          </div>
+        </TerminalPanel>
       )}
+      <footer className="dashboard-footer">
+        <span>IIIT Guwahati / IST</span>
+      </footer>
     </main>
   );
 }

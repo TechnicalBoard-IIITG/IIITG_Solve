@@ -20,6 +20,7 @@ export default function SignIn() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [noticeCount, setNoticeCount] = useState<number | null>(null);
   const refresh = useCallback(async () => {
     const response = await fetch("/api/v1/me", { cache: "no-store" });
     if (response.status === 401) { setProfile(null); return; }
@@ -105,7 +106,7 @@ export default function SignIn() {
           </section>
         </div>
         <aside className="dashboard-aside">
-          <div className="dashboard-panel inbox-panel"><div className="dashboard-panel-title"><span aria-hidden="true">›_</span><b>inbox</b><small>0 new</small></div><div className="inbox-content"><p className="inbox-command"><b>$</b> notices --unread</p><Notifications key={profile.email}/></div></div>
+          <div className="dashboard-panel inbox-panel"><div className="dashboard-panel-title"><span aria-hidden="true">›_</span><b>inbox</b>{noticeCount !== null && <small>{noticeCount} active</small>}</div><div className="inbox-content"><p className="inbox-command"><b>$</b> notices --unread</p><Notifications key={profile.email} onCount={setNoticeCount}/></div></div>
           <div className="dashboard-panel session-panel"><div className="dashboard-panel-title"><span aria-hidden="true">›_</span><b>session</b></div><dl><dt>account</dt><dd>{profile.email}</dd><dt>division</dt><dd>{profile.division ? profile.division.charAt(0).toUpperCase() + profile.division.slice(1) : "Student"}</dd><dt>timezone</dt><dd>Asia/Kolkata</dd></dl><a href="/profile">View profile →</a></div>
           <EventNotices/>
         </aside>

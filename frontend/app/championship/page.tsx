@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import PortalShell, { TerminalPanel } from "../portal-shell";
 
 const closureActions = [
   ["check", "Check closure blockers", "event.manage"],
@@ -55,20 +56,58 @@ export default function Championship() {
     } finally { setBusy(false); }
   }
 
-  return <main><a href="/">Account</a><h1>Championship closure</h1>
-    {action && <form onSubmit={submit}>
-      <p><label>Action <select value={action} onChange={e => {setAction(e.target.value); setResult("");}}>
-        {actions.filter(([, , permission]) => permissions.includes(permission)).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label></p>
-      <p><label>Championship month <input name="month" type="month" required /></label>{" "}
-        <label>Division <select name="division"><option>junior</option><option>senior</option></select></label></p>
-      {action !== "check" && <p><label>Snapshot version <input key={action} name="version" type="number" required min={["snapshots","freeze"].includes(action)?0:1} defaultValue={["snapshots","freeze"].includes(action)?0:1}/></label></p>}
-      {action === "freeze" && <p>Enter the current version, or zero for the first snapshot.</p>}
-      {["verify","approve","record"].includes(action) && <p><label>Recipient ID <input name="recipient" required /></label></p>}
-      {action === "verify" && <p><label>Supervised check findings <textarea name="note" maxLength={500} required /></label></p>}
-      {action === "record" && <p><label>External rehearsal reference <input name="reference" maxLength={100} required /></label></p>}
-      <button disabled={busy}>{busy ? "Processing…" : actions.find(([key])=>key===action)?.[1]}</button>
-    </form>}
-    <p role="status">{message}</p>{result && <pre aria-label="Result" style={{overflow:"auto"}}>{result}</pre>}
-  </main>;
+  return (
+    <PortalShell
+      path="~/staff/championship"
+      title="Championship closure"
+      aside={
+        <>
+          <TerminalPanel title="closure.mode">
+            <ul className="rules-list">
+              <li>{beta ? "Closed beta mode: prize approvals and payouts are disabled." : "Full rehearsal mode enabled."}</li>
+              <li>Unresolved events, pending evaluations and open appeals block closure or payout.</li>
+              <li>Earlier snapshots remain immutable after corrections.</li>
+            </ul>
+          </TerminalPanel>
+          <TerminalPanel title="staff.links">
+            <ul className="rules-list">
+              <li><a className="link-cell" href="/event-operations">Event operations</a></li>
+              <li><a className="link-cell" href="/operations-health">Operational health</a></li>
+              <li><a className="link-cell" href="/">Overview</a></li>
+            </ul>
+          </TerminalPanel>
+        </>
+      }
+    >
+      <TerminalPanel title="closure.actions">
+        <div className="panel-body">
+          {action ? (
+            <form onSubmit={submit}>
+              <label>Action <select value={action} onChange={e => { setAction(e.target.value); setResult(""); }}>
+                {actions.filter(([, , permission]) => permissions.includes(permission)).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select></label>
+              <label>Championship month <input name="month" type="month" required /></label>
+              <label>Division <select name="division"><option>junior</option><option>senior</option></select></label>
+              {action !== "check" && <label>Snapshot version <input key={action} name="version" type="number" required min={["snapshots", "freeze"].includes(action) ? 0 : 1} defaultValue={["snapshots", "freeze"].includes(action) ? 0 : 1} /></label>}
+              {action === "freeze" && <p className="stats-note">Enter the current version, or zero for the first snapshot.</p>}
+              {["verify", "approve", "record"].includes(action) && <label>Recipient ID <input name="recipient" required /></label>}
+              {action === "verify" && <label>Supervised check findings <textarea name="note" maxLength={500} required /></label>}
+              {action === "record" && <label>External rehearsal reference <input name="reference" maxLength={100} required /></label>}
+              <button disabled={busy}>{busy ? "Processing…" : actions.find(([key]) => key === action)?.[1]}</button>
+            </form>
+          ) : (
+            <p className="stats-note">{message ? "Authorised staff access is required." : "Checking permissions…"}</p>
+          )}
+          <p role="status">{message}</p>
+        </div>
+      </TerminalPanel>
+      {result && (
+        <TerminalPanel title="response.json">
+          <div className="panel-body">
+            <pre aria-label="Result" style={{ overflow: "auto", margin: 0 }}>{result}</pre>
+          </div>
+        </TerminalPanel>
+      )}
+    </PortalShell>
+  );
 }

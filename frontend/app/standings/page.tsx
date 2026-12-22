@@ -89,7 +89,12 @@ export default function Standings() {
       {message && <p role="status">{message}</p>}
       <TerminalPanel title={`standings.${formatMonthSlug(board?.month)}`}>
         {board && board.rows.length > 0 ? (
-          <div className={styles.scroll}>
+          <div
+            className={styles.scroll}
+            role="region"
+            aria-label="Monthly standings"
+            tabIndex={0}
+          >
             <table className="panel-table">
               <thead>
                 <tr>

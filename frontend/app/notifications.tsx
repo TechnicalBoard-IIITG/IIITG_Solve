@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { istTime, useReport } from "./use-report";
 
 type Notice = {
@@ -20,9 +21,12 @@ const timeLabels = {
   announcement: "Published",
 };
 
-export default function Notifications() {
+export default function Notifications({ onCount }: { onCount?: (count: number) => void } = {}) {
   const report = useReport<Notice[]>("notifications", 30000);
   const items = report?.data ?? [];
+  useEffect(() => {
+    if (report?.data && onCount) onCount(report.data.length);
+  }, [report?.data, onCount]);
   const status = report?.error ?? (report ? "No new announcements." : "Loading reminders…");
   return (
     <section style={{ overflowWrap: "anywhere" }}>

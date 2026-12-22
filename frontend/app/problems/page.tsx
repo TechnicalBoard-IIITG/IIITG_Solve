@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import ProblemFields, { initialManifest } from "./problem-fields";
+import PortalShell, { TerminalPanel } from "../portal-shell";
 type Version = { id: string; draft_id: string; revision: number; state: string };
 async function request(path: string, csrf?: string, body?: unknown) {
   const response = await fetch("/api/v1/" + path, csrf ? {
@@ -69,43 +70,86 @@ export default function ProblemBank() {
     await request("admin/versions/" + version.id + "/" + action, csrf);
     await refresh(); await open(version.id);
   }
-  return <main style={{ maxWidth: "58rem" }}>
-    <a href="/">Student account</a><h1>Private problem bank</h1>
-    {(setter || reviewer) && <fieldset disabled={busy} style={{ border: 0, padding: 0 }}>
-      {setter && <p><label>Authoring draft <select value={ownDrafts.includes(draft) ? draft : ""} onChange={e => {
-        const id=e.target.value;
-        void work(async () => {
-          const statement=id ? (await request("admin/drafts/"+id)).statement : "";
-          setVersion(null); setDraft(id); setPrograms({reference_wasm:"",oracle_wasm:""});
-          setManifest({...initialManifest,statement}); setDirty(false);
-        });
-      }}><option value="">New problem</option>{ownDrafts.map(id => <option key={id}>{id}</option>)}</select></label></p>}
-      <label>Saved versions <select value={version?.id ?? ""} onChange={e => {
-        const id = e.target.value;
-        if (id) void work(() => open(id));
-        else { setVersion(null); setDraft(""); setManifest(initialManifest); setDirty(false); setPrograms({ reference_wasm:"", oracle_wasm:"" }); setMessage(""); }
-      }}><option value="">Select a version or start a problem</option>
-        {versions.map(v => <option key={v.id} value={v.id}>{v.draft_id.slice(0,8)} · revision {v.revision} · {v.state}</option>)}
-      </select></label>
-      {(setter || version) && <ProblemFields value={manifest} readOnly={!setter || (!!version && !ownDrafts.includes(draft))}
-        onChange={next => {setManifest(next);setDirty(true);}}/>}
-      {setter && (!version || ownDrafts.includes(draft)) && <>
-        {(["reference_wasm","oracle_wasm"] as const).map(key => <p key={key}><label>{key === "reference_wasm" ? "Reference solution" : "Brute-force oracle"} (WASI .wasm)
-          <input type="file" accept=".wasm" onChange={e => { const file=e.target.files?.[0]; if(file) void work(async () => {
-            const encoded = await encodeFile(file); setDirty(true); setPrograms(current => ({...current,[key]:encoded}));
-          }); }}/></label></p>)}
-        <button onClick={() => void work(save)}>Save immutable revision</button>
-      </>}
-      {version && <p>Saved revision {version.revision} · {version.state}</p>}
-      {version && <button onClick={() => void work(async () => {
-        const saved = await request("admin/versions/"+version.id);
-        const url=URL.createObjectURL(new Blob([JSON.stringify(saved.package,null,2)],{type:"application/json"}));
-        const link=document.createElement("a"); link.href=url; link.download="problem-revision-"+version.revision+".json"; link.click();
-        setTimeout(() => URL.revokeObjectURL(url),1000);
-      })}>Download saved package for review</button>}
-      {version?.state === "draft" && <button disabled={dirty} onClick={() => void work(() => act("validate"))}>Validate saved revision</button>}
-      {reviewer && version?.state === "validated" && !ownDrafts.includes(draft) && <button onClick={() => void work(() => act("approve"))}>Approve saved revision for scheduling</button>}
-    </fieldset>}
-    <p role="status">{message}</p>
-  </main>;
+  return (
+    <PortalShell
+      path="~/staff/problems"
+      title="Private problem bank"
+      aside={
+        <>
+          <TerminalPanel title="staff.links">
+            <ul className="rules-list">
+              <li><a className="link-cell" href="/daily-schedule">Daily schedule</a></li>
+              <li><a className="link-cell" href="/event-operations">Event operations</a></li>
+              <li><a className="link-cell" href="/operations-health">Operational health</a></li>
+              <li><a className="link-cell" href="/">Overview</a></li>
+            </ul>
+          </TerminalPanel>
+          <TerminalPanel title="bank.rules">
+            <ul className="rules-list">
+              <li>Approved problem revisions are immutable.</li>
+              <li>A setter cannot approve their own draft.</li>
+              <li>Differential validation runs against the oracle before approval.</li>
+            </ul>
+          </TerminalPanel>
+        </>
+      }
+    >
+      <TerminalPanel title="problem.versions" tag={String(versions.length).padStart(2, "0")}>
+        <div className="panel-body">
+          {(setter || reviewer) && (
+            <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "18px" }}>
+              {setter && (
+                <label>Authoring draft <select value={ownDrafts.includes(draft) ? draft : ""} onChange={e => {
+                  const id = e.target.value;
+                  void work(async () => {
+                    const statement = id ? (await request("admin/drafts/" + id)).statement : "";
+                    setVersion(null); setDraft(id); setPrograms({ reference_wasm: "", oracle_wasm: "" });
+                    setManifest({ ...initialManifest, statement }); setDirty(false);
+                  });
+                }}><option value="">New problem</option>{ownDrafts.map(id => <option key={id}>{id}</option>)}</select></label>
+              )}
+              <label>Saved versions <select value={version?.id ?? ""} onChange={e => {
+                const id = e.target.value;
+                if (id) void work(() => open(id));
+                else { setVersion(null); setDraft(""); setManifest(initialManifest); setDirty(false); setPrograms({ reference_wasm: "", oracle_wasm: "" }); setMessage(""); }
+              }}><option value="">Select a version or start a problem</option>
+                {versions.map(v => <option key={v.id} value={v.id}>{v.draft_id.slice(0, 8)} · revision {v.revision} · {v.state}</option>)}
+              </select></label>
+              {(setter || version) && <ProblemFields value={manifest} readOnly={!setter || (!!version && !ownDrafts.includes(draft))}
+                onChange={next => { setManifest(next); setDirty(true); }} />}
+              {setter && (!version || ownDrafts.includes(draft)) && (
+                <div style={{ display: "grid", gap: "14px" }}>
+                  {(["reference_wasm", "oracle_wasm"] as const).map(key => (
+                    <label key={key}>{key === "reference_wasm" ? "Reference solution" : "Brute-force oracle"} (WASI .wasm)
+                      <input type="file" accept=".wasm" onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (file) void work(async () => {
+                          const encoded = await encodeFile(file); setDirty(true); setPrograms(current => ({ ...current, [key]: encoded }));
+                        });
+                      }} />
+                    </label>
+                  ))}
+                  <div>
+                    <button type="button" onClick={() => void work(save)}>Save immutable revision</button>
+                  </div>
+                </div>
+              )}
+              {version && <p className="stats-note">Saved revision {version.revision} · {version.state}</p>}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                {version && <button type="button" onClick={() => void work(async () => {
+                  const saved = await request("admin/versions/" + version.id);
+                  const url = URL.createObjectURL(new Blob([JSON.stringify(saved.package, null, 2)], { type: "application/json" }));
+                  const link = document.createElement("a"); link.href = url; link.download = "problem-revision-" + version.revision + ".json"; link.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                })}>Download saved package for review</button>}
+                {version?.state === "draft" && <button type="button" disabled={dirty} onClick={() => void work(() => act("validate"))}>Validate saved revision</button>}
+                {reviewer && version?.state === "validated" && !ownDrafts.includes(draft) && <button type="button" onClick={() => void work(() => act("approve"))}>Approve saved revision for scheduling</button>}
+              </div>
+            </fieldset>
+          )}
+          <p role="status">{message}</p>
+        </div>
+      </TerminalPanel>
+    </PortalShell>
+  );
 }

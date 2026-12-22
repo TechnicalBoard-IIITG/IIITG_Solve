@@ -1,6 +1,7 @@
 "use client";
 
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import styles from "../standings/standings.module.css";
 import { useMonth, useReport } from "../use-report";
 
 type Entry = {
@@ -44,30 +45,37 @@ export default function Archive() {
       <TerminalPanel title="archive.closed">
         {report?.data ? (
           report.data.length ? (
-            <table className="panel-table">
-              <thead>
-                <tr>
-                  <th scope="col">Problem</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Closed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.data.map((e) => (
-                  <tr key={e.target_id}>
-                    <td>
-                      <a className="link-cell" href={"/archive/" + e.target_id}>
-                        {e.title}
-                      </a>
-                    </td>
-                    <td>
-                      {e.kind === "daily" ? "Daily" : `Sunday · ${e.position}`}
-                    </td>
-                    <td>{e.local_date}</td>
+            <div
+              className={styles.scroll}
+              role="region"
+              aria-label="Closed archive problems"
+              tabIndex={0}
+            >
+              <table className="panel-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Problem</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Closed</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {report.data.map((e) => (
+                    <tr key={e.target_id}>
+                      <td>
+                        <a className="link-cell" href={"/archive/" + e.target_id}>
+                          {e.title}
+                        </a>
+                      </td>
+                      <td>
+                        {e.kind === "daily" ? "Daily" : `Sunday · ${e.position}`}
+                      </td>
+                      <td>{e.local_date}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <div className="panel-body">
               <p className="stats-note">No archived problems this month.</p>

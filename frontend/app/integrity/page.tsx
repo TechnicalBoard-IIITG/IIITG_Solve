@@ -135,16 +135,16 @@ export default function Integrity() {
                 </select>
               </label>
               <label>
-                Your response{" "}
+                {reviewer ? "Statement" : "Your response"}{" "}
                 <textarea
                   name="note"
                   required
                   maxLength={500}
-                  placeholder="Add context for the reviewer"
+                  placeholder={reviewer ? "Record review note or decision" : "Add context for the reviewer"}
                   className="panel-input"
                 />
               </label>
-              <button disabled={busy}>Send response →</button>
+              <button disabled={busy}>{reviewer ? "Record action" : "Send response →"}</button>
             </form>
           )}
           {reviewer && (

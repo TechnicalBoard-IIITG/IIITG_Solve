@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import SourceDiff from "./source-diff";
+import PortalShell, { TerminalPanel } from "../portal-shell";
 
 type Session = { id: string; target_id: string; started_at: string; hold: string };
 type Entry = { seq: number; end_seq?: number; elapsed_ms: number; kind: string; model?: string; incomplete?: boolean };
@@ -106,72 +107,127 @@ export default function ReplayReview() {
   const selected = snapshot?.timeline.find(entry => entry.seq <= snapshot.seq && snapshot.seq <= (entry.end_seq ?? entry.seq));
   const changedSource = selected?.model && snapshot ? snapshot.models[selected.model] : undefined;
 
-  return <main>
-    <p><a href="/">Account</a></p>
-    <h1>Replay review</h1>
-    <p role="status">{message || (busy ? "Loading…" : "")}</p>
-    {allowed && <section aria-label="Replay sessions">
-      <form onSubmit={openSession}>
-        <label>Session ID <input required value={sessionInput} onChange={event => setSessionInput(event.target.value)} /></label>{" "}
-        <button disabled={busy}>Open session</button>
-      </form>
-      <h2>Sessions</h2>
-      {sessions.length === 0 ? <p>No recordings on this page.</p> : <ul>
-        {sessions.map(item => <li key={item.id}>
-          <button disabled={busy} onClick={() => load(item.id)}>{item.id}</button>{" "}
-          <time dateTime={item.started_at}>{new Date(item.started_at).toLocaleString()}</time>
-          {item.hold && " · Held"} <small>Target {item.target_id}</small>
-        </li>)}
-      </ul>}
-      <button disabled={busy} onClick={() => void run(async () => setSessions(await request<Session[]>(API)))}>Newest sessions</button>{" "}
-      <button disabled={busy || sessions.length < 50} onClick={() => void run(async () => setSessions(await request<Session[]>(API + "?before=" + sessions.at(-1)?.id)))}>Older sessions</button>
-    </section>}
-    {view && snapshot && <section aria-label="Recording">
-      <h2>Recording</h2>
-      <p><code>{view.id}</code></p>
-      <p>{snapshot.hold ? "Held for " + holdReasons[snapshot.hold as keyof typeof holdReasons] : "No evidence hold"}</p>
-      {!snapshot.hold && <label>Hold reason{" "}
-        <select value={reason} onChange={event => setReason(event.target.value)}>
-          {Object.entries(holdReasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>}{" "}
-      <button disabled={busy} onClick={changeHold}>{snapshot.hold ? "Release evidence hold" : "Place evidence hold"}</button>
+  return (
+    <PortalShell
+      path="~/staff/replay-review"
+      title="Replay review"
+      aside={
+        <>
+          <TerminalPanel title="staff.links">
+            <ul className="rules-list">
+              <li><a className="link-cell" href="/integrity">Integrity cases</a></li>
+              <li><a className="link-cell" href="/operations-health">Operational health</a></li>
+              <li><a className="link-cell" href="/">Overview</a></li>
+            </ul>
+          </TerminalPanel>
+          <TerminalPanel title="review.notes">
+            <ul className="rules-list">
+              <li>Access to replay recordings is logged for audit.</li>
+              <li>Evidence holds prevent expiry purges until released.</li>
+              <li>Missing sequences and gaps are marked explicitly.</li>
+            </ul>
+          </TerminalPanel>
+        </>
+      }
+    >
+      <TerminalPanel title="replay.sessions" tag={allowed ? String(sessions.length).padStart(2, "0") : undefined}>
+        <div className="panel-body">
+          <p role="status">{message || (busy ? "Loading…" : "")}</p>
+          {allowed && (
+            <section aria-label="Replay sessions" style={{ display: "grid", gap: "16px" }}>
+              <form onSubmit={openSession}>
+                <label>Session ID <input required value={sessionInput} onChange={event => setSessionInput(event.target.value)} /></label>
+                <button disabled={busy}>Open session</button>
+              </form>
+              <h2 style={{ margin: 0 }}>Sessions</h2>
+              {sessions.length === 0 ? (
+                <p className="stats-note">No recordings on this page.</p>
+              ) : (
+                <ul className="rules-list" style={{ padding: 0 }}>
+                  {sessions.map(item => (
+                    <li key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
+                      <button type="button" disabled={busy} onClick={() => load(item.id)}>{item.id}</button>
+                      <time dateTime={item.started_at}>{new Date(item.started_at).toLocaleString()}</time>
+                      {item.hold && <span className="verdict-accent">· Held</span>}
+                      <small style={{ color: "var(--muted)" }}>Target {item.target_id}</small>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                <button type="button" disabled={busy} onClick={() => void run(async () => setSessions(await request<Session[]>(API)))}>Newest sessions</button>
+                <button type="button" disabled={busy || sessions.length < 50} onClick={() => void run(async () => setSessions(await request<Session[]>(API + "?before=" + sessions.at(-1)?.id)))}>Older sessions</button>
+              </div>
+            </section>
+          )}
+        </div>
+      </TerminalPanel>
+      {view && snapshot && (
+        <TerminalPanel title="replay.recording" tag={view.id.slice(0, 8)}>
+          <div className="panel-body">
+            <section aria-label="Recording" style={{ display: "grid", gap: "16px" }}>
+              <p style={{ margin: 0 }}><code>{view.id}</code></p>
+              <p style={{ margin: 0 }}>{snapshot.hold ? "Held for " + holdReasons[snapshot.hold as keyof typeof holdReasons] : "No evidence hold"}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: "12px" }}>
+                {!snapshot.hold && (
+                  <label>Hold reason
+                    <select value={reason} onChange={event => setReason(event.target.value)}>
+                      {Object.entries(holdReasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                )}
+                <button type="button" disabled={busy} onClick={changeHold}>{snapshot.hold ? "Release evidence hold" : "Place evidence hold"}</button>
+              </div>
 
-      <h3>Timeline</h3>
-      <form onSubmit={event => { event.preventDefault(); load(view.id, Number(sequence)); }}>
-        <label>Sequence <input required type="number" min={0} max={snapshot.last_seq} value={sequence} onChange={event => setSequence(event.target.value)} /></label>{" "}
-        <button disabled={busy}>Seek</button>{" "}
-        <button type="button" disabled={busy} onClick={() => load(view.id)}>Latest</button>
-      </form>
-      <p>Sequence {snapshot.seq} of {snapshot.last_seq}{snapshot.incomplete && " · Recording has gaps"}</p>
-      <button disabled={busy || !first} onClick={() => first && load(view.id, first.seq - 1)}>Earlier events</button>{" "}
-      <button disabled={busy || snapshot.seq >= snapshot.last_seq} onClick={() => load(view.id, Math.min(snapshot.last_seq, Math.max(snapshot.seq + 1, (selected?.end_seq ?? 0) + 1)))}>Next event</button>
-      <ol style={{ maxHeight: "18rem", overflow: "auto" }}>
-        {snapshot.timeline.map(entry => <li key={entry.seq}>
-          <button aria-current={entry === selected ? "step" : undefined} disabled={busy} onClick={() => load(view.id, entry.seq)}>
-            {entry.seq}{entry.end_seq && entry.end_seq !== entry.seq ? "–" + entry.end_seq : ""} · {labels[entry.kind]}
-          </button>{" "}
-          {entry.kind !== "missing" && <small>{entry.elapsed_ms / 1000}s</small>}
-          {entry.model && " · " + entry.model}
-          {entry.incomplete && entry.kind !== "missing" && entry.kind !== "gap" && " · Source unavailable"}
-        </li>)}
-      </ol>
+              <h3 style={{ margin: "8px 0 0" }}>Timeline</h3>
+              <form onSubmit={event => { event.preventDefault(); load(view.id, Number(sequence)); }}>
+                <label>Sequence <input required type="number" min={0} max={snapshot.last_seq} value={sequence} onChange={event => setSequence(event.target.value)} /></label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                  <button disabled={busy}>Seek</button>
+                  <button type="button" disabled={busy} onClick={() => load(view.id)}>Latest</button>
+                </div>
+              </form>
+              <p className="stats-note">Sequence {snapshot.seq} of {snapshot.last_seq}{snapshot.incomplete && " · Recording has gaps"}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+                <button type="button" disabled={busy || !first} onClick={() => first && load(view.id, first.seq - 1)}>Earlier events</button>
+                <button type="button" disabled={busy || snapshot.seq >= snapshot.last_seq} onClick={() => load(view.id, Math.min(snapshot.last_seq, Math.max(snapshot.seq + 1, (selected?.end_seq ?? 0) + 1)))}>Next event</button>
+              </div>
+              <ol style={{ maxHeight: "18rem", overflow: "auto", margin: 0, paddingLeft: "20px", display: "grid", gap: "8px" }}>
+                {snapshot.timeline.map(entry => (
+                  <li key={entry.seq}>
+                    <button type="button" aria-current={entry === selected ? "step" : undefined} disabled={busy} onClick={() => load(view.id, entry.seq)}>
+                      {entry.seq}{entry.end_seq && entry.end_seq !== entry.seq ? "–" + entry.end_seq : ""} · {labels[entry.kind]}
+                    </button>{" "}
+                    {entry.kind !== "missing" && <small style={{ color: "var(--muted)" }}>{entry.elapsed_ms / 1000}s</small>}
+                    {entry.model && " · " + entry.model}
+                    {entry.incomplete && entry.kind !== "missing" && entry.kind !== "gap" && " · Source unavailable"}
+                  </li>
+                ))}
+              </ol>
 
-      {snapshot.submission && <section aria-label="Submission comparison">
-        <h3>Submission</h3>
-        <p>{submissionResults[snapshot.submission.status]}</p>
-        {snapshot.submission.receipt_id && <p>Receipt <code>{snapshot.submission.receipt_id}</code></p>}
-        {snapshot.submission.source_sha256 && <p>Reconstructed SHA-256 <code style={{ overflowWrap: "anywhere" }}>{snapshot.submission.source_sha256}</code></p>}
-      </section>}
+              {snapshot.submission && (
+                <section aria-label="Submission comparison" style={{ paddingTop: "12px", borderTop: "1px solid var(--line)" }}>
+                  <h3>Submission</h3>
+                  <p>{submissionResults[snapshot.submission.status]}</p>
+                  {snapshot.submission.receipt_id && <p>Receipt <code>{snapshot.submission.receipt_id}</code></p>}
+                  {snapshot.submission.source_sha256 && <p>Reconstructed SHA-256 <code style={{ overflowWrap: "anywhere" }}>{snapshot.submission.source_sha256}</code></p>}
+                </section>
+              )}
 
-      {snapshot.previous_source !== undefined && changedSource !== undefined &&
-        <SourceDiff before={snapshot.previous_source} after={changedSource} />}
-      <h3>Reconstructed source</h3>
-      {Object.entries(snapshot.models).length === 0 && <p>No source available at this sequence.</p>}
-      {Object.entries(snapshot.models).map(([model, source]) => <details key={model} open>
-        <summary>{model}</summary>
-        <pre style={{ overflow: "auto", maxHeight: "28rem" }}>{source}</pre>
-      </details>)}
-    </section>}
-  </main>;
+              {snapshot.previous_source !== undefined && changedSource !== undefined &&
+                <SourceDiff before={snapshot.previous_source} after={changedSource} />}
+              <h3>Reconstructed source</h3>
+              {Object.entries(snapshot.models).length === 0 && <p className="stats-note">No source available at this sequence.</p>}
+              {Object.entries(snapshot.models).map(([model, source]) => (
+                <details key={model} open>
+                  <summary>{model}</summary>
+                  <pre style={{ overflow: "auto", maxHeight: "28rem" }}>{source}</pre>
+                </details>
+              ))}
+            </section>
+          </div>
+        </TerminalPanel>
+      )}
+    </PortalShell>
+  );
 }

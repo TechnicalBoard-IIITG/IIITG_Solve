@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import styles from "../standings/standings.module.css";
 
 type Contest = {
   id: string;
@@ -209,32 +210,39 @@ export default function Contests() {
                 </div>
               ))}
               {c.standings.length > 0 && (
-                <table className="panel-table">
-                  <thead>
-                    <tr>
-                      {["Rank", "Competitor", "Points", "Penalty"].map(
-                        (label) => (
-                          <th key={label} scope="col">
-                            {label}
-                          </th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {c.standings.map((row) => (
-                      <tr key={row.competitor} className={row.mine ? "row-mine" : undefined}>
-                        <td className="rank-cell">{String(row.rank).padStart(2, "0")}</td>
-                        <th scope="row">
-                          Competitor {row.competitor}
-                          {row.mine && " · You"}
-                        </th>
-                        <td>{row.points}</td>
-                        <td>{row.penalty}</td>
+                <div
+                  className={styles.scroll}
+                  role="region"
+                  aria-label={`${divisionTitle} contest standings`}
+                  tabIndex={0}
+                >
+                  <table className="panel-table">
+                    <thead>
+                      <tr>
+                        {["Rank", "Competitor", "Points", "Penalty"].map(
+                          (label) => (
+                            <th key={label} scope="col">
+                              {label}
+                            </th>
+                          ),
+                        )}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {c.standings.map((row) => (
+                        <tr key={row.competitor} className={row.mine ? "row-mine" : undefined}>
+                          <td className="rank-cell">{String(row.rank).padStart(2, "0")}</td>
+                          <th scope="row">
+                            Competitor {row.competitor}
+                            {row.mine && " · You"}
+                          </th>
+                          <td>{row.points}</td>
+                          <td>{row.penalty}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </TerminalPanel>
