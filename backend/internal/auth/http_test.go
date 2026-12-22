@@ -145,3 +145,26 @@ func TestFailed(t *testing.T) {
 		}
 	})
 }
+
+func TestPayloadNilBodyAndMeWithoutCookie(t *testing.T) {
+	t.Run("nil body returns 400 without panicking", func(t *testing.T) {
+		req := &http.Request{Header: http.Header{"Content-Type": []string{"application/json"}}}
+		rec := httptest.NewRecorder()
+		var got struct{ Email string }
+		if payload(rec, req, &got) {
+			t.Fatal("expected false for nil body")
+		}
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want 400", rec.Code)
+		}
+	})
+
+	t.Run("me without session cookie returns 401 without querying DB", func(t *testing.T) {
+		svc := Service{DB: nil}
+		rec := httptest.NewRecorder()
+		svc.me(rec, httptest.NewRequest(http.MethodGet, "/api/v1/me", nil))
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, want 401", rec.Code)
+		}
+	})
+}

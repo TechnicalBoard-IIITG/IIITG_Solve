@@ -213,9 +213,12 @@ func (s Service) Register(r chi.Router, credentials Credentials) {
 }
 func decode(r *http.Request, v any) error {
 	typ, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if typ != "application/json" || r.Body == nil {
+		return invalid
+	}
 	d := json.NewDecoder(r.Body)
 	d.DisallowUnknownFields()
-	if typ != "application/json" || d.Decode(v) != nil || d.Decode(&struct{}{}) != io.EOF {
+	if d.Decode(v) != nil || d.Decode(&struct{}{}) != io.EOF {
 		return invalid
 	}
 	return nil

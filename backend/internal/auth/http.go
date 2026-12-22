@@ -46,6 +46,10 @@ func payload(w http.ResponseWriter, r *http.Request, v any) bool {
 		http.Error(w, "JSON required", 415)
 		return false
 	}
+	if r.Body == nil {
+		http.Error(w, "Invalid request", 400)
+		return false
+	}
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
 	d.DisallowUnknownFields()
 	if d.Decode(v) != nil || d.Decode(&struct{}{}) != io.EOF {
@@ -180,6 +184,10 @@ func csrf(token string) string {
 }
 func (s Service) me(w http.ResponseWriter, r *http.Request) {
 	token := cookieValue(r, sessionName)
+	if token == "" {
+		failed(w, ErrDenied)
+		return
+	}
 	var email string
 	var division sql.NullString
 	err := s.DB.QueryRowContext(r.Context(), `SELECT u.email, monthly_division(u.id,now()) FROM users u JOIN sessions s ON u.id=s.user_id WHERE s.token_digest=$1 AND s.expires_at>now()`, digest(token)).Scan(&email, &division)
@@ -187,11 +195,11 @@ func (s Service) me(w http.ResponseWriter, r *http.Request) {
 		failed(w, err)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
 	if !division.Valid {
 		failed(w, ErrDenied)
 		return
 	}
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"email": email, "csrf": csrf(token), "division": division.String})
 }
 func (s Service) logout(w http.ResponseWriter, r *http.Request) {
