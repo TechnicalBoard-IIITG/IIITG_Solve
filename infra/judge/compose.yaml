@@ -6,11 +6,16 @@ x-executor: &executor
   env_file: ${JUDGE_CONFIG:?Set the absolute path to the private judge configuration}
   volumes:
     - ${JUDGE_CONFIG}:/judge0.conf:ro
-  depends_on: [db, redis]
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_started}
 services:
   server:
     <<: *executor
-    ports: ["127.0.0.1:2358:2358"]
+    # Docker does not publish ports on an internal network; the host proxy uses this address.
+    networks:
+      default:
+        ipv4_address: 172.31.235.10
   workers:
     <<: *executor
     command: ["./scripts/workers"]
@@ -21,6 +26,11 @@ services:
       POSTGRES_USER: judge0
       POSTGRES_PASSWORD: ${JUDGE_DB_PASSWORD:?Set the judge database password}
     volumes: [judge-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U judge0 -d judge0"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
   redis:
     image: redis:7-alpine
     environment:
@@ -31,3 +41,5 @@ volumes:
 networks:
   default:
     internal: true
+    ipam:
+      config: [{subnet: 172.31.235.0/24}]

@@ -1,0 +1,50 @@
+# Example private TLS reverse proxy for the isolated Judge0 VM.
+# Replace <worker-subnet-or-ip>, server_name, and certificate paths before use.
+# nginx refuses to start until the placeholder below is replaced. Then run:
+#   python3 infra/judge/check_config.py /path/to/judge.conf --proxy-config /path/to/this/file
+# Do NOT expose port 443 to the public internet or application student traffic.
+
+server {
+    listen 443 ssl http2;
+    server_name judge.internal;
+
+    ssl_certificate     /etc/iiitgsolve/judge.crt;
+    ssl_certificate_key /etc/iiitgsolve/judge.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    # Allow only the application worker host/subnet.
+    allow <worker-subnet-or-ip>;
+    deny all;
+
+    # Require the shared authentication header before hitting Judge0.
+    if ($http_x_auth_token = "") {
+        return 401;
+    }
+
+    client_max_body_size 512k;
+
+    location = /languages {
+        limit_except GET { deny all; }
+        proxy_pass http://172.31.235.10:2358;
+        proxy_set_header Host $host;
+        proxy_set_header X-Auth-Token $http_x_auth_token;
+    }
+
+    location = /submissions {
+        limit_except POST { deny all; }
+        proxy_pass http://172.31.235.10:2358;
+        proxy_set_header Host $host;
+        proxy_set_header X-Auth-Token $http_x_auth_token;
+    }
+
+    location ~ ^/submissions/[a-zA-Z0-9_-]+$ {
+        limit_except GET { deny all; }
+        proxy_pass http://172.31.235.10:2358;
+        proxy_set_header Host $host;
+        proxy_set_header X-Auth-Token $http_x_auth_token;
+    }
+
+    location / {
+        return 404;
+    }
+}
