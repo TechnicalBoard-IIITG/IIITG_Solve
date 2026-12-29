@@ -3,19 +3,41 @@
 import {recoverUploads} from "./daily/[id]/replay-buffer";
 import Notifications from "./notifications";
 import EventNotices from "./event-notices";
+import { TerminalPanel } from "./portal-shell";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { errorText } from "./use-report";
 
-type Profile = { email: string; csrf: string; division?: string };
+type Access = { id: string; permissions: string[]; closed_beta: boolean };
+type Profile = { email: string; csrf: string; division?: string; access?: Access };
+
+function StaffTools({ permissions, closed_beta }: Access) {
+  const author = permissions.includes("problem.author");
+  const reviewer = permissions.includes("problem.review");
+  const schedule = permissions.includes("event.manage");
+  const replays = permissions.includes("integrity.review");
+  const championship = schedule || (!closed_beta && (replays || permissions.includes("prize.approve")));
+  if (!author && !reviewer && !schedule && !replays && !championship) return null;
+
+  return <TerminalPanel title={author ? "Problem management" : reviewer ? "Problem review" : "Staff tools"}>
+    <div className="panel-body">
+      {(author || reviewer) && <p>Before publication, a second person checks the statement, tests and expected answers. The online judge checks student submissions.</p>}
+      <nav className="staff-links" aria-label="Staff tools">
+        {(author || reviewer) && <a href="/problems" className="primary-link">
+          {author && reviewer ? "Create or review problems" : author ? "Create problem" : "Review problems"} <span aria-hidden="true">→</span>
+        </a>}
+        {schedule && <a href="/daily-schedule">Daily schedule</a>}
+        {schedule && <a href="/event-operations">Event operations</a>}
+        {replays && <a href="/replay-review">Replay review</a>}
+        {championship && <a href="/championship">Championship closure</a>}
+        {schedule && <a href="/operations-health">System health</a>}
+      </nav>
+    </div>
+  </TerminalPanel>;
+}
 
 export default function SignIn() {
-  const [account,setAccount]=useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mayOpenBank, setMayOpenBank] = useState(false);
-  const [mayCloseMonth,setMayCloseMonth]=useState(false);
-  const [maySchedule,setMaySchedule]=useState(false);
-  const [mayReviewReplays, setMayReviewReplays] = useState(false);
   const [dailyFailed,setDailyFailed]=useState(false);
   const [daily,setDaily]=useState<{event_id:string;title:string}|null>(null);
   const [email, setEmail] = useState("");
@@ -28,15 +50,9 @@ export default function SignIn() {
     const response = await fetch("/api/v1/me", { cache: "no-store" });
     if (response.status === 401) { setProfile(null); return; }
     if (!response.ok) throw new Error("Account details are unavailable.");
-    setProfile(await response.json());
+    const me = await response.json();
     const access = await fetch("/api/v1/me/access", { cache: "no-store" });
-    if (access.ok) {
-      const { permissions,id,closed_beta } = await access.json();setAccount(id);
-      setMayOpenBank(permissions.includes("problem.author") || permissions.includes("problem.review"));
-      setMayCloseMonth(permissions.includes("event.manage") || (!closed_beta && ["prize.approve","integrity.review"].some(p => permissions.includes(p))));
-      setMaySchedule(permissions.includes("event.manage"));
-      setMayReviewReplays(permissions.includes("integrity.review"));
-    } else {setMayCloseMonth(false);setMayOpenBank(false);setMaySchedule(false);setMayReviewReplays(false);}
+    setProfile({ ...me, access: access.ok ? await access.json() : undefined });
     const today=await fetch("/api/v1/potd/today",{cache:"no-store"});
     const event=today.ok ? await today.json() : null;
     setDaily(event?.state==="open" ? event : null);
@@ -79,7 +95,7 @@ export default function SignIn() {
       setMessage(errorText(error, "Request failed."));
     } finally { setBusy(false); }
   }
-  useEffect(()=>{if(profile && account)return recoverUploads(account,profile.csrf);},[profile,account]);
+  useEffect(()=>{if(profile?.access)return recoverUploads(profile.access.id,profile.csrf);},[profile]);
   if (loading || failed) return <section className="account-card" aria-label="Student account">
     <p role="status">{loading ? "Loading your account…" : "Account details are unavailable. Check your connection and try again."}</p>
     {failed && <button type="button" onClick={start}>Try again</button>}
@@ -105,6 +121,7 @@ export default function SignIn() {
     </div> : <>
       <div className="dashboard-grid">
         <div className="dashboard-primary">
+          {profile.access && <StaffTools {...profile.access} />}
           <section className="dashboard-panel daily-panel">
             <div className="dashboard-panel-title"><span aria-hidden="true">›_</span><b>daily.problem</b><small>01</small></div>
             <div className="daily-content"><div><div className="daily-status">STATUS <b>{daily ? "OPEN" : dailyFailed ? "UNKNOWN" : "IDLE"}</b></div><h2>{daily ? daily.title : dailyFailed ? "Unable to check today’s problem" : "No problem open today"}</h2><p>{daily ? "Your daily challenge is ready. Submit before the deadline." : dailyFailed ? "Reload the page to try again." : "Practise a past problem while you wait for the next release."}</p><a className="primary-link" href={daily ? "/daily/"+daily.event_id : "/archive"}>{daily ? "Open today’s problem" : "Browse archive"}<span>→</span></a></div><div className="terminal-art" aria-hidden="true"><svg viewBox="0 0 213 161" width="213" height="161" fill="none"><g className="terminal-dots">{[0,17,34,51,68,85,102,119,136,153].flatMap(y=>[0,15,30,45,60,75,90,105,120,135,150,165,180,195,210].map(x=><rect key={`d-${x}-${y}`} x={x} y={y} width="2" height="2" fill="currentColor"/>))}</g><g className="terminal-prompt" transform="translate(31,22)">{[ [1,5],[13,5],[13,17],[25,17],[25,29],[37,29],[37,41],[49,41],[49,53],[61,53],[37,65],[49,65],[25,77],[37,77],[13,89],[25,89],[1,101],[13,101] ].map(([x,y],i)=><rect key={`a-${i}`} x={x} y={y} width="10" height="10" fill="var(--accent)"/>)}{[85,97,109,121,133,145].flatMap(x=>[89,101].map(y=><rect key={`b-${x}-${y}`} x={x} y={y} width="10" height="10" fill="var(--link)"/>))}</g></svg></div></div>
@@ -126,9 +143,6 @@ export default function SignIn() {
       </div>
       <p className="account-message" role="status">{message}</p>
       <footer className="dashboard-footer"><span>~/overview</span><span>IIIT Guwahati / IST</span></footer>
-      {(mayOpenBank || mayCloseMonth || maySchedule || mayReviewReplays) && <nav className="staff-links" aria-label="Staff tools">
-        {mayOpenBank && <a href="/problems">Private problem bank</a>}{maySchedule && <a href="/daily-schedule">Daily schedule</a>}{maySchedule && <a href="/event-operations">Event operations</a>}{mayReviewReplays && <a href="/replay-review">Replay review</a>}{mayCloseMonth && <a href="/championship">Championship closure</a>}{maySchedule && <a href="/operations-health">System health</a>}
-      </nav>}
     </>}
   </section>;
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import styles from "./workspace.module.css";
 import { errorText } from "../../use-report";
 
-type Props={onRun:()=>void;event:string;language:string;source:string;examples:number};
+type Props={onRun:()=>void;event:string;language:string;source:string;examples:{input:string;expected:string}[]};
 export default function Runs({onRun,event,language,source,examples}:Props){
   const [choice,setChoice]=useState("0");
   const [input,setInput]=useState("");
@@ -24,9 +24,14 @@ export default function Runs({onRun,event,language,source,examples}:Props){
     }catch(err){setMessage(errorText(err, "Run failed."));}finally{setBusy(false);}
   }
   return <section aria-label="Test your input">
-    <label>Run input <select value={choice} onChange={e=>setChoice(e.target.value)}>{Array.from({length:examples},(_,i)=><option key={i} value={i}>Example {i+1}</option>)}<option value="custom">Custom input</option></select></label>
-    {choice==="custom" && <label className={styles.customInput}>Custom input<textarea rows={4} value={input} onChange={e=>setInput(e.target.value)}/></label>}
+    <label>Run input <select value={choice} onChange={e=>setChoice(e.target.value)}>{examples.map((_,i)=><option key={i} value={i}>Example {i+1}</option>)}<option value="custom">Custom input</option></select></label>
     <button disabled={busy||!source.trim()} onClick={run}>Run code</button>
-    <p className={styles.result}>The development judge acknowledges runs without executing code. Runs award zero points.</p>
-    {message && <h3 className={styles.result}>Run result</h3>}<output className={styles.result} aria-live="polite">{message}</output></section>;
+    <output className={styles.result} aria-live="polite">{message && <><b>Run result</b> · {message}</>}</output>
+    {choice==="custom" ? <label className={styles.sample}>Custom input<textarea rows={3} value={input} onChange={e=>setInput(e.target.value)}/></label> :
+      <div className={styles.sample}>
+        <div>Input<pre>{examples[Number(choice)]?.input}</pre></div>
+        <div>Expected output<pre>{examples[Number(choice)]?.expected}</pre></div>
+      </div>}
+    <p className={styles.hint}>Development runs acknowledge input without executing code or awarding points.</p>
+  </section>;
 }

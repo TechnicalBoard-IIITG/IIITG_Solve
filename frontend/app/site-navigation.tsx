@@ -12,7 +12,9 @@ export function useStaffPage() {
 }
 
 export function SitePath() {
-  return <span className="site-path">~ / {useStaffPage() ? "staff" : "student"}</span>;
+  const home = usePathname() === "/";
+  const staff = useStaffPage();
+  return <span className="site-path">~ / {home ? "overview" : staff ? "staff" : "student"}</span>;
 }
 
 export default function SiteNavigation() {

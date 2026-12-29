@@ -1,5 +1,7 @@
 # IIITGSolve
 
+IIITGSolve’s interface and workspace layout were inspired by [r1e9 by R1ftzy](https://github.com/R1ftzy/r1e9).
+
 IIITGSolve is a programming competition website in development for IIIT Guwahati students. The competition gives each division a daily coding problem and a Sunday contest. First-year students compete in the junior division. Students in years two through four share the senior division.
 
 Students can register for their division's Sunday contest and accept its rules. Each scheduled contest opens at 20:00 IST and runs for 90 minutes. The four problems are worth 100, 200, 300 and 400 points. Students can switch problems, ask coordinators for clarifications and follow provisional contest standings.

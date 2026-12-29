@@ -1,8 +1,16 @@
-.editor { border: 1px solid #a9b3bf; border-radius: .5rem; margin: 1rem 0; padding: 1rem; }
+.importer, .editor { min-width: 0; border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; }
+.importer h2 { margin: 0; }
+.importer form { margin-top: 1rem; justify-items: stretch; }
+.importer input, .importer textarea, .importer label { min-width: 0; }
+.importer p { margin: 0; }
+.importer [role=alert] { color: var(--bad); }
+.permission { display: flex; align-items: center; }
+.permission input { flex: none; width: 18px; min-height: 18px; }
+.editor { margin: 1rem 0; }
 .editor label { display: grid; gap: .35rem; margin: .6rem 0; }
 .editor input, .editor select, .editor textarea { font: inherit; padding: .4rem; min-width: 0; }
 .editor textarea { resize: vertical; }
-.editor fieldset { border: 1px solid #b7c0ca; margin: .75rem 0; min-width: 0; }
+.editor fieldset { border: 1px solid var(--line); margin: .75rem 0; min-width: 0; }
 .editor legend { font-weight: 600; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem,100%),1fr)); gap: .8rem; }
 .editor :disabled { color: inherit; opacity: 1; }
