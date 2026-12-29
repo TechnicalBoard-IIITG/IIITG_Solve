@@ -223,6 +223,11 @@ func TestArchivePractice(t *testing.T) {
 		after["points"] != before["points"] || after["best_streak"] != before["best_streak"] || after["current_streak"] != before["current_streak"] {
 		t.Fatal("practice verdict or scoring", after)
 	}
+	for _, attempt := range after["attempts"].([]any) {
+		if attempt.(map[string]any)["target_id"] == nil {
+			t.Fatal("history attempt lacks its problem", attempt)
+		}
+	}
 	if value("SELECT count(*) FROM score_ledger") != "1" || len(get("senior", historyPath)["attempts"].([]any)) != 0 {
 		t.Fatal("history isolation")
 	}

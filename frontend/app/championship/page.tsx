@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText } from "../use-report";
 
 const closureActions = [
   ["check", "Check closure blockers", "event.manage"],
@@ -33,9 +34,11 @@ export default function Championship() {
       setBeta(closed_beta);
       setPermissions(grants);
       setCsrf((await profile.json()).csrf);
-      setAction((closed_beta ? closureActions : allActions).find(([, , permission]) => grants.includes(permission))?.[0] ?? "");
+      const first = (closed_beta ? closureActions : allActions).find(([, , permission]) => grants.includes(permission));
+      if (!first) throw Error("This account has no championship permissions.");
+      setAction(first[0]);
     }
-    void init().catch(error => setMessage(error.message));
+    void init().catch(error => setMessage(errorText(error)));
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -52,7 +55,7 @@ export default function Championship() {
       if (!response.ok) throw Error(response.status === 409 ? "Action blocked. Check closure blockers, snapshot version and permissions." : "Request failed (" + response.status + ").");
       setResult(JSON.stringify(await response.json(), null, 2));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Request failed.");
+      setMessage(errorText(error, "Request failed."));
     } finally { setBusy(false); }
   }
 

@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { verdictClass, verdictLabel } from "../../verdicts";
+import { errorText, istTime } from "../../use-report";
+import styles from "./workspace.module.css";
 
 type Attempt = { body: string; key: string; payload?:string };
 type Receipt = { id: string; received_at: string; state: string };
@@ -62,7 +65,7 @@ export default function Submission({ event, account, language, source, mark }: {
       try { sessionStorage.removeItem(storageKey); } catch {}
       setMessage("");
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Could not confirm your submission.");
+      setMessage(errorText(err, "Could not confirm your submission."));
     } finally {
       sending.current = false;
       setBusy(false);
@@ -81,15 +84,10 @@ export default function Submission({ event, account, language, source, mark }: {
     finally { setBusy(false); }
   }
 
-  const labels: Record<string, string> = {
-    queued: "Queued for judging", AC: "Accepted", WA: "Wrong answer", CE: "Compilation error",
-    RE: "Runtime error", TLE: "Time limit exceeded", MLE: "Memory limit exceeded",
-    OLE: "Output limit exceeded", IE: "Judge error"
-  };
-  return <section><h3>Ranked submission</h3>
-    <button disabled={busy || !source.trim()} onClick={submit}>Submit for ranking</button>
-    <div aria-live="polite">{message}
-      {receipt && <p>Receipt <a href={"/api/v1/submissions/" + receipt.id}>{receipt.id}</a> · {labels[receipt.state] ?? receipt.state} · Received {new Date(receipt.received_at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>}
+  return <section aria-label="Ranked submission">
+    <button className={styles.submit} disabled={busy || !source.trim()} onClick={submit}>Submit for ranking</button>
+    <div className={styles.result} aria-live="polite">{message}
+      {receipt && <p><b className={verdictClass(receipt.state)}>{verdictLabel(receipt.state)}</b> · Received {istTime(receipt.received_at)} · Receipt {receipt.id}</p>}
     </div>
     {receipt?.state === "queued" && <button disabled={busy} onClick={refresh}>Refresh verdict</button>}
   </section>;

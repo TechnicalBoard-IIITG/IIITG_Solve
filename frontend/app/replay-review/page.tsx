@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import SourceDiff from "./source-diff";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText, istTime } from "../use-report";
 
 type Session = { id: string; target_id: string; started_at: string; hold: string };
 type Entry = { seq: number; end_seq?: number; elapsed_ms: number; kind: string; model?: string; incomplete?: boolean };
@@ -60,7 +61,7 @@ export default function ReplayReview() {
     try {
       await action();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Request failed.");
+      setMessage(errorText(error, "Request failed."));
     } finally {
       setBusy(false);
     }
@@ -147,7 +148,7 @@ export default function ReplayReview() {
                   {sessions.map(item => (
                     <li key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px" }}>
                       <button type="button" disabled={busy} onClick={() => load(item.id)}>{item.id}</button>
-                      <time dateTime={item.started_at}>{new Date(item.started_at).toLocaleString()}</time>
+                      <time dateTime={item.started_at}>{istTime(item.started_at)}</time>
                       {item.hold && <span className="verdict-accent">· Held</span>}
                       <small style={{ color: "var(--muted)" }}>Target {item.target_id}</small>
                     </li>

@@ -3,6 +3,7 @@
 import Reconciliation from "./reconciliation";
 import {FormEvent, useCallback, useEffect, useState} from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText } from "../use-report";
 
 type Target={id:string;position:number;version:string;versions:string[]};
 type EventRow={id:string;kind:string;division:string;local_date:string;closes_at:string;revision:number;state:string;targets:Target[]};
@@ -13,7 +14,7 @@ export default function Operations(){
  const [action,setAction]=useState("pause");
  const [targetId,setTargetId]=useState("");
  const [policy,setPolicy]=useState("daily");
- const [message,setMessage]=useState("");
+ const [message,setMessage]=useState("Loading events…");
  const [busy,setBusy]=useState(false);
  const [csrf,setCsrf]=useState("");
  const event=events.find(e=>e.id===id);
@@ -23,15 +24,15 @@ export default function Operations(){
   if(!res.ok)throw Error("Coordinator access is required.");
   setEvents(await res.json());
  },[]);
- useEffect(()=>{(async()=>{await load();const res=await fetch("/api/v1/me");if(res.ok)setCsrf((await res.json()).csrf);})().catch(e=>setMessage(e.message));},[load]);
+ useEffect(()=>{(async()=>{await load();const res=await fetch("/api/v1/me");if(res.ok)setCsrf((await res.json()).csrf);setMessage("");})().catch(e=>setMessage(errorText(e)));},[load]);
  async function save(path:string,body:object){
  setBusy(true);
  try {
  const res=await fetch("/api/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify(body)});
  if(!res.ok)throw Error(res.status===409?"The event or policy conflicts with this change. Review its current state.":"Change declined. Check the fields and your access.");
  setMessage("Change recorded.");
- }catch(e){setMessage(e instanceof Error?e.message:"Change failed.");}
- finally{await load().catch(e=>setMessage(e.message));setBusy(false);}
+ }catch(e){setMessage(errorText(e, "Change failed."));}
+ finally{await load().catch(e=>setMessage(errorText(e)));setBusy(false);}
  }
  function apply(e:FormEvent<HTMLFormElement>){
  e.preventDefault();if(!event)return;

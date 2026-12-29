@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
 import styles from "./standings.module.css";
+import { errorText } from "../use-report";
 
 type Entry = {
   rank: number;
@@ -66,7 +67,7 @@ export default function Standings() {
         });
       })
       .catch((error) => {
-        if (!controller.signal.aborted) setMessage(error.message);
+        if (!controller.signal.aborted) setMessage(errorText(error));
       });
     return () => {
       controller.abort();

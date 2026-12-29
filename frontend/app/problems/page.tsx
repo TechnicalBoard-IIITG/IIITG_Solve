@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import ProblemFields, { initialManifest } from "./problem-fields";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText } from "../use-report";
 type Version = { id: string; draft_id: string; revision: number; state: string };
 async function request(path: string, csrf?: string, body?: unknown) {
   const response = await fetch("/api/v1/" + path, csrf ? {
@@ -47,7 +48,7 @@ export default function ProblemBank() {
   }, []);
   async function work(fn: () => Promise<void>) {
     setBusy(true); setMessage("");
-    try { await fn(); } catch (err) { setMessage(err instanceof Error ? err.message : "Request failed"); }
+    try { await fn(); } catch (err) { setMessage(errorText(err, "Request failed")); }
     finally { setBusy(false); }
   }
   async function open(id: string) {

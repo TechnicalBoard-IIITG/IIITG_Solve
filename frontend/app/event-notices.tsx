@@ -1,6 +1,8 @@
 "use client";
 
 import {useEffect,useState} from "react";
+import {TerminalPanel} from "./portal-shell";
+import {istTime} from "./use-report";
 type Notice={kind:string;local_date:string;action:string;reason:string;occurred_at:string;closes_at:string};
 export default function EventNotices(){
  const [notices,setNotices]=useState<Notice[]>([]);
@@ -11,6 +13,6 @@ export default function EventNotices(){
  return ()=>{controller.abort();clearInterval(timer);};
  },[]);
  if(!notices.length)return null;
- return <section><h2>Event notices</h2><ul>{notices.map(n=><li key={n.occurred_at+n.kind}>{n.local_date} · {n.kind} · {n.action} — {n.reason}
- {n.action==="extend" && <> · New deadline {new Date(n.closes_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</>}</li>)}</ul></section>;
+ return <TerminalPanel title="event.notices"><div className="panel-body"><ul className="rules-list" style={{padding:0}}>{notices.map(n=><li key={n.occurred_at+n.kind}>{n.local_date} · {n.kind} · {n.action} — {n.reason}
+ {n.action==="extend" && <> · New deadline {istTime(n.closes_at)}</>}</li>)}</ul></div></TerminalPanel>;
 }

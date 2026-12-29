@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText } from "../use-report";
 
 type Slot = {id:string; division:string; local_date:string; state:string; method:string|null; alert:string|null; reserves:string[]};
 type Board = {events:Slot[]; available:{id:string; division:string}[]};
@@ -20,7 +21,7 @@ export default function DailySchedule(){
     const me=await fetch("/api/v1/me",{cache:"no-store"});
     if(!me.ok)throw new Error("Sign in with a coordinator account.");
     await refresh();setCsrf((await me.json()).csrf);
-  })().catch(e=>setMessage(e.message));},[]);
+  })().catch(e=>setMessage(errorText(e)));},[]);
   async function change(path:string,body:object){
     setBusy(true);
     try{
@@ -58,7 +59,7 @@ export default function DailySchedule(){
             <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "18px" }}>
               <legend style={{ color: "var(--muted)", marginBottom: "8px" }}>Division events · Kolkata dates</legend>
               <div>
-                <button type="button" onClick={() => refresh().catch(e => setMessage(e.message))}>Refresh schedule</button>
+                <button type="button" onClick={() => refresh().catch(e => setMessage(errorText(e)))}>Refresh schedule</button>
               </div>
               {board.events.map(e => (
                 <section key={e.id} style={{ paddingTop: "14px", borderTop: "1px solid var(--line)" }}>
@@ -76,7 +77,7 @@ export default function DailySchedule(){
               ))}
             </fieldset>
           )}
-          <p role="status">{message}</p>
+          <p role="status">{message || (csrf ? "" : "Loading schedule…")}</p>
         </div>
       </TerminalPanel>
       {csrf && (

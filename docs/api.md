@@ -15,7 +15,7 @@ Use the same HTTPS origin as the website. All paths below are relative to `/api/
 | POST `/submissions`, `/practice` | Send a UUID `Idempotency-Key`, `event_id`, `language` (python or cpp) and `source` up to 65536 bytes. Ranked beta requests require `replay` with `session_id`, `last_ack` and lowercase hex `source_sha256` of UTF-8 source. Practice omits replay. Retry identical requests with the same key. A 202 receipt contains id, event_id, version_id, received_at and state. |
 | GET `/submissions/{id}`, `/submission-sources/{id}`, `/practice/{id}` | Owner-only ranked status, ranked source and unranked status. A receipt confirms intake. Judging can finish after close. |
 | GET `/standings`, `/standings/live`, `/submissions/{id}/live` | Current monthly board and two server-sent event streams. Recover from interruption by fetching the corresponding JSON snapshot. |
-| GET `/archive?month=YYYY-MM`, `/archive/{id}`, `/me/history?month=YYYY-MM`, `/winners` | Closed targets, editorial and examples, personal summary and latest frozen division winners. |
+| GET `/archive?month=YYYY-MM`, `/archive/{id}`, `/me/history?month=YYYY-MM`, `/winners` | Closed targets, editorial and examples, personal summary and latest frozen division winners. Each history attempt carries the `target_id` of its problem. |
 | GET `/integrity`, POST `/integrity/{id}/actions` | Read personal notices and submit `action` (respond or appeal) with a `note`. Reviewer transitions on the same route require separate permissions. |
 
 ## Staff flow

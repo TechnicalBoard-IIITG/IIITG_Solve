@@ -25,7 +25,7 @@ export function useReport<T>(path: string, refreshMs = 0) {
         if (!controller.signal.aborted) setResult({ path, data });
       } catch (e) {
         if (!controller.signal.aborted)
-          setResult({ path, error: e instanceof Error ? e.message : "Request failed." });
+          setResult({ path, error: errorText(e, "Request failed.") });
       }
       if (refreshMs && !controller.signal.aborted) timer = setTimeout(load, refreshMs);
     }
@@ -36,6 +36,12 @@ export function useReport<T>(path: string, refreshMs = 0) {
     };
   }, [path, refreshMs]);
   return result?.path === path ? result : undefined;
+}
+
+// Browsers report a dropped connection as a TypeError with an unhelpful message.
+export function errorText(error: unknown, fallback = "Request failed.") {
+  if (error instanceof TypeError) return "Connection lost. Check your network and try again.";
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function istTime(date: string) {
@@ -51,7 +57,12 @@ export function useMonth() {
   return [month, setMonth] as const;
 }
 
-function currentMonth() {
+export function previousMonth(month: string) {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 2, 1)).toISOString().slice(0, 7);
+}
+
+export function currentMonth() {
   const parts = new Intl.DateTimeFormat("en", {
     timeZone: "Asia/Kolkata",
     year: "numeric",

@@ -11,7 +11,7 @@ attempts AS (
  FROM submissions WHERE owner_id=$1
  UNION ALL SELECT id,target_id,version_id,received_at,language,state,'practice' FROM practice_submissions WHERE owner_id=$1
 ), history AS (
- SELECT a.id,v.title,a.received_at,a.language,a.state,a.mode FROM attempts a JOIN problem_versions v ON v.id=a.version_id
+ SELECT a.id,a.target_id,v.title,a.received_at,a.language,a.state,a.mode FROM attempts a JOIN problem_versions v ON v.id=a.version_id
  WHERE a.received_at >= $2::date::timestamp AT TIME ZONE 'Asia/Kolkata'
  AND a.received_at < ($2::date+interval '1 month') AT TIME ZONE 'Asia/Kolkata'
 )

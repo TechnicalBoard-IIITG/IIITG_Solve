@@ -36,6 +36,7 @@ export default function PortalShell({
 }) {
   return (
     <main className="page-shell">
+      <title>{title + " | IIITGSolve"}</title>
       <p className="page-kicker">{path}</p>
       <h1 className="page-title">{title}</h1>
       <div className="page-grid">

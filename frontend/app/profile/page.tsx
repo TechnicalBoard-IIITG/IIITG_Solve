@@ -3,6 +3,7 @@
 import PortalShell, { TerminalPanel } from "../portal-shell";
 import styles from "../standings/standings.module.css";
 import { useMonth, istTime, useReport } from "../use-report";
+import { verdictClass, verdictLabel } from "../verdicts";
 
 type Attempt = {
   id: string;
@@ -25,13 +26,6 @@ type Winner = {
   points: number;
   competitor: number;
 };
-
-function verdictClass(state: string): string {
-  const s = state.toLowerCase();
-  if (s === "accepted") return "verdict-good";
-  if (s === "queued" || s === "judging") return "verdict-accent";
-  return "verdict-bad";
-}
 
 function formatLanguage(lang: string): string {
   if (lang.toLowerCase() === "cpp") return "C++";
@@ -66,7 +60,7 @@ export default function Profile() {
               <p className="stats-note">
                 {winners?.data?.length
                   ? `${winners.data.length} championship result${winners.data.length === 1 ? "" : "s"} published.`
-                  : "No frozen results this month."}
+                  : "No championship results published yet."}
               </p>
             </>
           ) : (
@@ -106,7 +100,7 @@ export default function Profile() {
               <table className="panel-table">
                 <thead>
                   <tr>
-                    {["Problem", "Language", "Verdict", "Mode"].map((t) => (
+                    {["Problem", "Received", "Language", "Verdict", "Mode"].map((t) => (
                       <th scope="col" key={t}>
                         {t}
                       </th>
@@ -115,10 +109,11 @@ export default function Profile() {
                 </thead>
                 <tbody>
                   {h.attempts.map((a) => (
-                    <tr key={a.id} title={istTime(a.received_at)}>
-                      <td className="link-cell">{a.title}</td>
+                    <tr key={a.id}>
+                      <th scope="row">{a.title}</th>
+                      <td>{istTime(a.received_at)}</td>
                       <td>{formatLanguage(a.language)}</td>
-                      <td className={verdictClass(a.state)}>{a.state}</td>
+                      <td className={verdictClass(a.state)}>{verdictLabel(a.state)}</td>
                       <td>{a.mode}</td>
                     </tr>
                   ))}

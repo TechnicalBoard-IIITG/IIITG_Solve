@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText } from "../use-report";
 import styles from "../standings/standings.module.css";
 
 type Contest = {
@@ -35,28 +36,36 @@ export default function Contests() {
   >([]);
   const [manage, setManage] = useState(false);
   const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
   const refresh = useCallback(async () => {
     const res = await fetch("/api/v1/contests", { cache: "no-store" });
-    if (!res.ok) throw Error("Sign in to view Sunday contests.");
+    if (!res.ok)
+      throw Error(
+        res.status === 401
+          ? "Sign in to view Sunday contests."
+          : "Contests are unavailable. Retrying…",
+      );
     const snapshot: Payload = await res.json();
     setAnchor(Date.parse(snapshot.server_time) - performance.now());
     setClock(Date.parse(snapshot.server_time));
     setData(snapshot);
+    setLoadError("");
   }, []);
+  const account = useRef(false);
   useEffect(() => {
     async function load() {
       await refresh();
+      if (account.current) return;
       const me = await fetch("/api/v1/me");
       if (me.ok) setCsrf((await me.json()).csrf);
       const access = await fetch("/api/v1/me/access");
       if (access.ok)
         setManage((await access.json()).permissions.includes("event.manage"));
+      account.current = me.ok && access.ok;
     }
-    load().catch((e) => setMessage(e.message));
-    const timer = setInterval(
-      () => refresh().catch((e) => setMessage(e.message)),
-      5000,
-    );
+    const attempt = () => load().catch((e) => setLoadError(errorText(e)));
+    attempt();
+    const timer = setInterval(attempt, 5000);
     return () => clearInterval(timer);
   }, [refresh]);
   useEffect(() => {
@@ -88,7 +97,8 @@ export default function Contests() {
           ? "Check the Sunday slot, rules version and available problem inventory."
           : "The request could not be completed.",
       );
-    await refresh();
+    // The request succeeded; a failed reload must not report it as failed.
+    await refresh().catch((e) => setLoadError(errorText(e)));
   }
 
   const aside = (
@@ -104,6 +114,9 @@ export default function Contests() {
   return (
     <PortalShell path="~/contests" title="Sunday contests" aside={aside}>
       {message && <p role="status">{message}</p>}
+      {(loadError || !data) && (
+        <p role="status">{loadError || "Loading contests…"}</p>
+      )}
       {data?.contests.length === 0 && (
         <TerminalPanel title="upcoming.event">
           <div className="panel-body">
@@ -133,11 +146,13 @@ export default function Contests() {
           >
             <div className="panel-body">
               <p className="status-kicker">
-                {c.registered
-                  ? "REGISTERED"
-                  : c.state === "open"
-                    ? "CONTEST OPEN"
-                    : "REGISTRATION OPEN"}
+                {!["upcoming", "open"].includes(c.state)
+                  ? c.state.toUpperCase()
+                  : c.registered
+                    ? "REGISTERED"
+                    : c.state === "open"
+                      ? "CONTEST OPEN"
+                      : "REGISTRATION OPEN"}
               </p>
               <h2>{divisionTitle} Sunday contest</h2>
               <p className="mono" style={{ color: "var(--link)" }}>
@@ -158,7 +173,7 @@ export default function Contests() {
                       });
                       setMessage("Registered.");
                     } catch (err) {
-                      setMessage(String(err));
+                      setMessage(errorText(err));
                     }
                   }}
                 >
@@ -192,7 +207,7 @@ export default function Contests() {
                       form.reset();
                       setMessage("Question sent.");
                     } catch (err) {
-                      setMessage(String(err));
+                      setMessage(errorText(err));
                     }
                   }}
                 >
@@ -262,7 +277,7 @@ export default function Contests() {
                   });
                   setMessage("Contest scheduled.");
                 } catch (err) {
-                  setMessage(String(err));
+                  setMessage(errorText(err));
                 }
               }}
             >
@@ -291,7 +306,7 @@ export default function Contests() {
                     });
                     setPending((rows) => rows.filter((row) => row.id !== q.id));
                   } catch (err) {
-                    setMessage(String(err));
+                    setMessage(errorText(err));
                   }
                 }}
               >

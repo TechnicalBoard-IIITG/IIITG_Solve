@@ -4,16 +4,19 @@ import {recoverUploads} from "./daily/[id]/replay-buffer";
 import Notifications from "./notifications";
 import EventNotices from "./event-notices";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { errorText } from "./use-report";
 
 type Profile = { email: string; csrf: string; division?: string };
 
 export default function SignIn() {
   const [account,setAccount]=useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [mayOpenBank, setMayOpenBank] = useState(false);
   const [mayCloseMonth,setMayCloseMonth]=useState(false);
   const [maySchedule,setMaySchedule]=useState(false);
   const [mayReviewReplays, setMayReviewReplays] = useState(false);
+  const [dailyFailed,setDailyFailed]=useState(false);
   const [daily,setDaily]=useState<{event_id:string;title:string}|null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -37,10 +40,16 @@ export default function SignIn() {
     const today=await fetch("/api/v1/potd/today",{cache:"no-store"});
     const event=today.ok ? await today.json() : null;
     setDaily(event?.state==="open" ? event : null);
+    setDailyFailed(!today.ok);
   }, []);
-  useEffect(() => { refresh().catch(() => setMessage("Account details are unavailable.")); }, [refresh]);
+  const [failed, setFailed] = useState(false);
+  const start = useCallback(() => {
+    setLoading(true); setFailed(false);
+    refresh().catch(() => setFailed(true)).finally(() => setLoading(false));
+  }, [refresh]);
+  useEffect(start, [start]);
   useEffect(() => {
-    const onAuthChanged = () => refresh().catch(() => setMessage("Account details are unavailable."));
+    const onAuthChanged = () => refresh().then(() => setFailed(false)).catch(() => setMessage("Account details are unavailable."));
     window.addEventListener("iiitgsolve:auth-changed", onAuthChanged);
     return () => window.removeEventListener("iiitgsolve:auth-changed", onAuthChanged);
   }, [refresh]);
@@ -59,7 +68,7 @@ export default function SignIn() {
       if (!response.ok) throw new Error(response.status === 401 ? "Check your code and roster eligibility." : "Sign-in service unavailable. Try again.");
       if (action === "code") {
         setSent(true);
-        setMessage("Code sent. Check your inbox (valid for 10 minutes).");
+        setMessage("If this address is on the roster, a code is on its way. Codes are valid for 10 minutes.");
       } else {
         setSent(false);
         setCode("");
@@ -67,10 +76,14 @@ export default function SignIn() {
         window.dispatchEvent(new Event("iiitgsolve:auth-changed"));
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Request failed.");
+      setMessage(errorText(error, "Request failed."));
     } finally { setBusy(false); }
   }
   useEffect(()=>{if(profile && account)return recoverUploads(account,profile.csrf);},[profile,account]);
+  if (loading || failed) return <section className="account-card" aria-label="Student account">
+    <p role="status">{loading ? "Loading your account…" : "Account details are unavailable. Check your connection and try again."}</p>
+    {failed && <button type="button" onClick={start}>Try again</button>}
+  </section>;
   return <section className="account-card" aria-label="Student account">
     {!profile ? <div className="signin-shell">
       <div className="dashboard-panel signin-panel">
@@ -94,7 +107,7 @@ export default function SignIn() {
         <div className="dashboard-primary">
           <section className="dashboard-panel daily-panel">
             <div className="dashboard-panel-title"><span aria-hidden="true">›_</span><b>daily.problem</b><small>01</small></div>
-            <div className="daily-content"><div><div className="daily-status">STATUS <b>{daily ? "OPEN" : "IDLE"}</b></div><h2>{daily ? daily.title : "No problem open today"}</h2><p>{daily ? "Your daily challenge is ready. Submit before the deadline." : "Practise a past problem while you wait for the next release."}</p><a className="primary-link" href={daily ? "/daily/"+daily.event_id : "/archive"}>{daily ? "Open today’s problem" : "Browse archive"}<span>→</span></a></div><div className="terminal-art" aria-hidden="true"><svg viewBox="0 0 213 161" width="213" height="161" fill="none"><g className="terminal-dots">{[0,17,34,51,68,85,102,119,136,153].flatMap(y=>[0,15,30,45,60,75,90,105,120,135,150,165,180,195,210].map(x=><rect key={`d-${x}-${y}`} x={x} y={y} width="2" height="2" fill="currentColor"/>))}</g><g className="terminal-prompt" transform="translate(31,22)">{[ [1,5],[13,5],[13,17],[25,17],[25,29],[37,29],[37,41],[49,41],[49,53],[61,53],[37,65],[49,65],[25,77],[37,77],[13,89],[25,89],[1,101],[13,101] ].map(([x,y],i)=><rect key={`a-${i}`} x={x} y={y} width="10" height="10" fill="var(--accent)"/>)}{[85,97,109,121,133,145].flatMap(x=>[89,101].map(y=><rect key={`b-${x}-${y}`} x={x} y={y} width="10" height="10" fill="var(--link)"/>))}</g></svg></div></div>
+            <div className="daily-content"><div><div className="daily-status">STATUS <b>{daily ? "OPEN" : dailyFailed ? "UNKNOWN" : "IDLE"}</b></div><h2>{daily ? daily.title : dailyFailed ? "Unable to check today’s problem" : "No problem open today"}</h2><p>{daily ? "Your daily challenge is ready. Submit before the deadline." : dailyFailed ? "Reload the page to try again." : "Practise a past problem while you wait for the next release."}</p><a className="primary-link" href={daily ? "/daily/"+daily.event_id : "/archive"}>{daily ? "Open today’s problem" : "Browse archive"}<span>→</span></a></div><div className="terminal-art" aria-hidden="true"><svg viewBox="0 0 213 161" width="213" height="161" fill="none"><g className="terminal-dots">{[0,17,34,51,68,85,102,119,136,153].flatMap(y=>[0,15,30,45,60,75,90,105,120,135,150,165,180,195,210].map(x=><rect key={`d-${x}-${y}`} x={x} y={y} width="2" height="2" fill="currentColor"/>))}</g><g className="terminal-prompt" transform="translate(31,22)">{[ [1,5],[13,5],[13,17],[25,17],[25,29],[37,29],[37,41],[49,41],[49,53],[61,53],[37,65],[49,65],[25,77],[37,77],[13,89],[25,89],[1,101],[13,101] ].map(([x,y],i)=><rect key={`a-${i}`} x={x} y={y} width="10" height="10" fill="var(--accent)"/>)}{[85,97,109,121,133,145].flatMap(x=>[89,101].map(y=><rect key={`b-${x}-${y}`} x={x} y={y} width="10" height="10" fill="var(--link)"/>))}</g></svg></div></div>
           </section>
           <section className="dashboard-panel quick-panel">
             <div className="dashboard-panel-title"><span aria-hidden="true">›_</span><b>quick.links</b><small>03</small></div>

@@ -33,6 +33,12 @@ docker compose --env-file /run/iiitgsolve/beta.env -f infra/beta/compose.yaml up
 
 Keep the gateway restricted to operators until smoke checks pass. Proxy to loopback port 3000. Preserve same-origin cookies and streaming responses. Disable shared caching of API traffic, redact credentials and request bodies, rate-limit login and write bursts, and allow the 8 MiB package upload. Verify HTTPS-only cookies, denial of unauthenticated requests, role separation and the absence of mock and prize routes. Check API readiness and the worker heartbeat. A successful database ping alone cannot establish judge readiness.
 
+### Known dependency advisory
+
+`npm audit --omit=dev` reports two DOMPurify advisories (one high, one moderate) through `monaco-editor` 0.58.0, the latest release checked on 29 December 2026. Both concern DOMPurify's `SAFE_FOR_TEMPLATES` option, which the shipped Monaco source does not enable. The project default for the closed beta is to keep Monaco, with the plain-text editor always available. This is a default taken during development, not a security sign-off; the platform and independent reviewers can overrule it before launch.
+
+Upgrade Monaco as soon as a release bundles DOMPurify later than 3.4.18. Before then, switch students to the plain-text editor if Monaco starts using that option or a new advisory reaches the editor. `npm audit fix --force` downgrades Monaco to 0.53.0, so do not run it.
+
 ## Administrator manual
 
 Use the approved roster importer with a separate restricted operator connection. Run the backend image's `roster` command with CSV on standard input as described in [roster management](development.md#try-student-sign-in-locally). Omitted rows stay active. Explicitly deactivate departures. Test first-year and senior access before opening registration. Follow [staff bootstrap and dual approval](development.md#staff-access-and-approvals) with two authorised administrators. Assign setters, reviewers, coordinator and independent appeal staff. Keep prize permissions unassigned.

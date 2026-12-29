@@ -3,7 +3,8 @@
 import { use, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "../../daily/[id]/workspace.module.css";
 import Markdown from "react-markdown";
-import { useReport } from "../../use-report";
+import { errorText, useReport } from "../../use-report";
+import { verdictLabel } from "../../verdicts";
 import { TerminalPanel } from "../../portal-shell";
 
 type Problem = {
@@ -58,7 +59,7 @@ function Practice({ problem }: { problem: Problem }) {
       setReceipt(await response.json());
       request.current = { body: "", key: "" };
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Submission failed.");
+      setError(errorText(e, "Submission failed."));
     } finally {
       setBusy(false);
     }
@@ -67,7 +68,7 @@ function Practice({ problem }: { problem: Problem }) {
     <>
       <p className="page-kicker">~/archive/{problem.event_id.slice(0, 8)}</p>
       <h1 className="page-title">{problem.title}</h1>
-      <div className={styles.columns}>
+      <div className={`${styles.columns} ${styles.practice}`}>
         <TerminalPanel title="problem.statement">
           <div className="panel-body">
             <Markdown>{problem.statement}</Markdown>
@@ -111,7 +112,7 @@ function Practice({ problem }: { problem: Problem }) {
               <button disabled={busy || !token?.data}>Submit for practice</button>
             </form>
             <p role="status">
-              {error || token?.error || status?.error || (receipt ? "Practice verdict: " + receipt.state : "")}
+              {error || token?.error || status?.error || (receipt ? "Practice verdict: " + verdictLabel(receipt.state) : "")}
             </p>
           </div>
         </TerminalPanel>
@@ -125,6 +126,7 @@ export default function ArchiveProblem({ params }: { params: Promise<{ id: strin
   const report = useReport<Problem>("archive/" + id);
   return (
     <main className="page-shell">
+      <title>{(report?.data?.title ?? "Archive problem") + " | IIITGSolve"}</title>
       <p style={{ margin: "0 0 12px" }}><a className="link-cell" href="/archive">‹ Event archive</a></p>
       {report?.data ? (
         <Practice key={id} problem={report.data} />

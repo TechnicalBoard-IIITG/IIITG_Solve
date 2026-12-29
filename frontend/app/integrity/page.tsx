@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PortalShell, { TerminalPanel } from "../portal-shell";
+import { errorText } from "../use-report";
 
 type Case = {
   id: string;
@@ -34,6 +35,7 @@ export default function Integrity() {
     source: string;
     session_id: string;
   } | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(true);
 
@@ -44,13 +46,20 @@ export default function Integrity() {
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (!res.ok) throw Error("Request failed (" + res.status + ").");
+    if (!res.ok) throw Error(
+        res.status === 401
+          ? "Sign in to view integrity notices."
+          : res.status === 409
+            ? "The case has changed. Reload and check its current state."
+            : "The request could not be completed. Check the details and try again.",
+      );
     return res.json();
   }
 
   async function refresh(reviewer: boolean) {
     setPersonal(await request("integrity"));
     if (reviewer) setCases(await request("admin/integrity"));
+    setLoaded(true);
   }
 
   useEffect(() => {
@@ -62,7 +71,7 @@ export default function Integrity() {
       setStaff(reviewer);
       await refresh(reviewer);
     })()
-      .catch((e) => setMessage(e.message))
+      .catch((e) => setMessage(errorText(e)))
       .finally(() => setBusy(false));
   }, []);
 
@@ -83,7 +92,7 @@ export default function Integrity() {
             ").",
         );
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Request failed.");
+      setMessage(errorText(e, "Request failed."));
     } finally {
       setBusy(false);
     }
@@ -130,7 +139,7 @@ export default function Integrity() {
                 Action{" "}
                 <select name="action" className="panel-input">
                   {actions.map((action) => (
-                    <option key={action}>{action}</option>
+                    <option key={action} value={action}>{action.replace(/_/g, " ")}</option>
                   ))}
                 </select>
               </label>
@@ -157,7 +166,7 @@ export default function Integrity() {
                     ...(await request("admin/integrity/" + item.id + "/evidence")),
                   });
                 } catch (e) {
-                  setMessage(e instanceof Error ? e.message : "Request failed.");
+                  setMessage(errorText(e, "Request failed."));
                 }
               }}
             >
@@ -210,9 +219,9 @@ export default function Integrity() {
 
   return (
     <PortalShell path="~/integrity" title="Integrity cases" aside={aside}>
-      {message && <p role="status">{message}</p>}
+      {(message || (busy && !loaded)) && <p role="status">{message || "Loading notices…"}</p>}
       {personal.map((c) => display(c, false))}
-      {!busy && !personal.length && (
+      {loaded && !personal.length && (
         <TerminalPanel title="cases.notices">
           <div className="panel-body">
             <p className="stats-note">No notices.</p>

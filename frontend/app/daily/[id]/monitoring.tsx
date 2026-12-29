@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import styles from "./workspace.module.css";
 
 export default function Monitoring({event,onStart}:{event:string;onStart:(id:string,csrf:string)=>void}){
  const [busy,setBusy]=useState(false);
@@ -15,7 +16,7 @@ export default function Monitoring({event,onStart}:{event:string;onStart:(id:str
  if(!res.ok)throw Error();onStart(id,csrf);
  }catch{setMessage("Could not start the ranked session. Please retry.");}finally{setBusy(false);}
  }
- return <section><h2>Ranked editor monitoring</h2>
+ return <section className={styles.gate}><h2>Ranked editor monitoring</h2>
  <p>Work independently. AI assistance, collaboration and sharing solutions are prohibited. This workspace records solution edits, paste length, language changes, page focus and connectivity, and run and submission markers for competition review. A recording gap alone does not establish misconduct.</p>
- <button disabled={busy} onClick={start}>Accept rules and open ranked editor</button><p role="status">{message}</p></section>;
+ <button className={styles.submit} disabled={busy} onClick={start}>Accept rules and open ranked editor</button><p role="status">{message}</p></section>;
 }
