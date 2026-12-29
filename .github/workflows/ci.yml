@@ -33,6 +33,8 @@ jobs:
           go test ./...
       - name: Check isolated beta configuration with synthetic values
         run: python3 tests/beta_config.py
+      - name: Check the Judge0 configuration preflight
+        run: python3 tests/judge_config.py
       - name: Build and start on a fresh database
         run: docker compose up --build -d --wait
       - name: Verify services and repeat migration
@@ -71,12 +73,17 @@ jobs:
         run: python3 tests/contests.py
       - name: Verify replay capture, reviewer access and retention
         run: |
-          docker compose exec -T frontend node --test tests/replay-buffer.test.mjs
+          docker compose exec -T frontend node --test "tests/*.test.mjs"
           python3 tests/replay.py
       - name: Verify incident recovery, corrected generations and score reversals
         run: python3 tests/incidents.py
       - name: Verify month closure, ties and rehearsal payout gates
         run: python3 tests/championship.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exercise the main student and staff screens in Chrome
+        run: python3 tests/browser_smoke.py
       - if: failure()
         run: docker compose logs --no-color
       - if: always()

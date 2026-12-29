@@ -59,6 +59,8 @@ Open an active daily problem from a rostered student's account page. The workspa
 
 The student integration checks run with `python tests/problem_bank.py` on a disposable stack. They use a real approved package and cover response fields, sample selection, custom input, closed windows and both divisions.
 
+After that suite, run `python tests/browser_smoke.py` to check the main student and staff screens in an installed Chrome or Edge. It needs Node 22 or later and no extra package. It signs in through Mailpit, checks each screen at 1440 and 390 px, submits a solution, opens the submission history and publishes a staff notice. Set `CHROME` if the browser is not in a usual location.
+
 ## Sunday contests
 
 Coordinators open **Sunday contests** on the account page, choose a future Sunday and schedule each division independently. The draw needs four unused, independently approved drafts outside the daily reserve pool. A shortage rolls back the entire draw. Scheduling pins the rules, duration, points and wrong-attempt penalty. Students can register before or during the event. Opening problems and submitting code require registration, division eligibility and an open server-side window.

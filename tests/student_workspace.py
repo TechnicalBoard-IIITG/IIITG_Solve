@@ -6,7 +6,7 @@ from ranked_intake import check_ranked
 from eligibility import PREFIX, api, browser, challenge, roster, sql
 
 
-def check_workspace(student, approved, package):
+def add_daily(approved):
     event, draft, version = [str(uuid.uuid4()) for _ in range(3)]
     # Use an independent fixture slot so scheduler tests may run on this stack too.
     sql(f"""BEGIN;
@@ -27,12 +27,21 @@ def check_workspace(student, approved, package):
     INSERT INTO daily_assignments(event_id,division,draft_id,version_id,method,algorithm,candidate_count)
       VALUES('{event}','junior','{draft}','{version}','weighted_random','fixture',1);
     COMMIT;""")
+    return event, version
+
+
+def open_daily(event):
+    sql(f"UPDATE daily_events SET state='open',published_at=now(),opens_at=now() WHERE id='{event}'")
+
+
+def check_workspace(student, approved, package):
+    event, version = add_daily(approved)
     path = "events/" + event + "/problem"
     run = {"event_id": event, "language": "python", "source": "print(3)", "example": 0}
     api(browser(), path, 401)
     api(student.client, path, 404)
     student.post("runs", run, 404)
-    sql(f"UPDATE daily_events SET state='open',published_at=now(),opens_at=now() WHERE id='{event}'")
+    open_daily(event)
     assert any(n["kind"] == "daily" and n["id"] == event for n in student.get("notifications"))
     page = student.get(path)
     assert set(page) == {"event_id","title","statement","constraints","division","difficulty","topics","limits","closes_at","examples","starters"}
