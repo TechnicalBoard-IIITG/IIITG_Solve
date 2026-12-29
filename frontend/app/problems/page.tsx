@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import ProblemFields, { initialManifest } from "./problem-fields";
+import { parseProblem } from "./problem-import";
+import styles from "./problem-fields.module.css";
 import PortalShell, { TerminalPanel } from "../portal-shell";
 import { errorText } from "../use-report";
 type Version = { id: string; draft_id: string; revision: number; state: string };
@@ -22,6 +24,38 @@ function encodeFile(file: File): Promise<string> {
   });
 }
 
+function ProblemImport({ onImport, onCancel }: {
+  onImport: (next: typeof initialManifest) => void;
+  onCancel: () => void;
+}) {
+  const [error, setError] = useState("");
+  return <section className={styles.importer}>
+    <h2>Import from LeetCode or Codeforces</h2>
+    <form onSubmit={event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      try {
+        const problem = parseProblem(String(fields.get("url")), String(fields.get("text")));
+        onImport({
+          ...initialManifest, ...problem,
+          limits: { ...initialManifest.limits, ...problem.limits },
+          cases: problem.cases.length ? [...problem.cases, ...initialManifest.cases.slice(1)] : initialManifest.cases,
+        });
+      } catch (err) {
+        setError(errorText(err, "Could not import this problem."));
+      }
+    }}>
+      <p>Copy the public problem from its title through the examples and constraints. The text stays in this browser until you save.</p>
+      <label>Problem URL<input type="url" name="url" placeholder="https://leetcode.com/problems/…" required /></label>
+      <label>Copied problem text<textarea name="text" rows={7} maxLength={131072} required /></label>
+      <label className={styles.permission}><input type="checkbox" required /> I have permission to reuse this problem.</label>
+      <button type="submit">Import problem</button>
+      <button type="button" onClick={onCancel}>Cancel import</button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  </section>;
+}
+
 export default function ProblemBank() {
   const [csrf, setCsrf] = useState("");
   const [grants, setGrants] = useState<string[]>([]);
@@ -31,11 +65,13 @@ export default function ProblemBank() {
   const [ownDrafts, setOwnDrafts] = useState<string[]>([]);
   const [manifest, setManifest] = useState(initialManifest);
   const [dirty, setDirty] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [programs, setPrograms] = useState({ reference_wasm: "", oracle_wasm: "" });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const setter = grants.includes("problem.author");
   const reviewer = grants.includes("problem.review");
+  const canDiscard = () => !dirty || window.confirm("Discard unsaved problem details and attachments?");
   const refresh = async () => setVersions(await request("admin/versions"));
   useEffect(() => {
     (async () => {
@@ -97,10 +133,13 @@ export default function ProblemBank() {
     >
       <TerminalPanel title="problem.versions" tag={String(versions.length).padStart(2, "0")}>
         <div className="panel-body">
-          {(setter || reviewer) && (
-            <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "18px" }}>
+          {setter && importing ? <ProblemImport onImport={next => {
+            setManifest(next); setDirty(true); setMessage(""); setImporting(false);
+          }} onCancel={() => setImporting(false)} /> : (setter || reviewer) && (
+            <fieldset disabled={busy} style={{ border: 0, minWidth: 0, padding: 0, margin: 0, display: "grid", gap: "18px" }}>
               {setter && (
                 <label>Authoring draft <select value={ownDrafts.includes(draft) ? draft : ""} onChange={e => {
+                  if (!canDiscard()) return;
                   const id = e.target.value;
                   void work(async () => {
                     const statement = id ? (await request("admin/drafts/" + id)).statement : "";
@@ -110,16 +149,22 @@ export default function ProblemBank() {
                 }}><option value="">New problem</option>{ownDrafts.map(id => <option key={id}>{id}</option>)}</select></label>
               )}
               <label>Saved versions <select value={version?.id ?? ""} onChange={e => {
+                if (!canDiscard()) return;
                 const id = e.target.value;
                 if (id) void work(() => open(id));
                 else { setVersion(null); setDraft(""); setManifest(initialManifest); setDirty(false); setPrograms({ reference_wasm: "", oracle_wasm: "" }); setMessage(""); }
               }}><option value="">Select a version or start a problem</option>
                 {versions.map(v => <option key={v.id} value={v.id}>{v.draft_id.slice(0, 8)} · revision {v.revision} · {v.state}</option>)}
               </select></label>
+              {setter && (!draft && !version && !dirty
+                ? <button type="button" onClick={() => setImporting(true)}>Import from LeetCode or Codeforces</button>
+                : <a href="/problems" onClick={event => { if (!canDiscard()) event.preventDefault(); }}>Start a new problem or import</a>)}
+              {dirty && !draft &&
+                <p role="status">Review the statement, examples and limits. Complete the licence, private tests, solutions and any function wrappers before saving.</p>}
               {(setter || version) && <ProblemFields value={manifest} readOnly={!setter || (!!version && !ownDrafts.includes(draft))}
                 onChange={next => { setManifest(next); setDirty(true); }} />}
               {setter && (!version || ownDrafts.includes(draft)) && (
-                <div style={{ display: "grid", gap: "14px" }}>
+                <div key={version?.id ?? draft} style={{ display: "grid", gap: "14px" }}>
                   {(["reference_wasm", "oracle_wasm"] as const).map(key => (
                     <label key={key}>{key === "reference_wasm" ? "Reference solution" : "Brute-force oracle"} (WASI .wasm)
                       <input type="file" accept=".wasm" onChange={e => {

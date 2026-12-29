@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const { SITE, MAIL, CHROME, EVENT, STUDENT, STAFF } = process.env;
+const { SITE, MAIL, CHROME, EVENT, STUDENT, STAFF, REVIEWER } = process.env;
 const profile = await mkdtemp(join(tmpdir(), "iiitgsolve-smoke-"));
 const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore" });
 const exited = new Promise(resolve => chrome.once("exit", resolve));
@@ -67,6 +67,54 @@ async function signIn(email) {
   await see("account " + email, `document.querySelector(".header-account")?.textContent === ${JSON.stringify(email)}`);
 }
 
+async function checkHome(email) {
+  await signIn(email);
+  await see("daily panel", `!!document.querySelector(".daily-panel")`);
+  const tools = 'nav[aria-label="Staff tools"]';
+  if (email === STUDENT) {
+    assert.ok(await run(`document.querySelector(".dashboard-panel").matches(".daily-panel") &&
+      !document.querySelector('${tools}')`), "student sees the daily challenge first and no staff tools");
+    return;
+  }
+  await see("staff tools", `!!document.querySelector('${tools}')`);
+  for (const width of [1440, 390]) {
+    await size(width);
+    const home = await run(`(() => {
+      const nav = document.querySelector('${tools}');
+      return { first: nav.getBoundingClientRect().top < document.querySelector(".daily-panel").getBoundingClientRect().top,
+        bank: nav.querySelector('a[href="/problems"]')?.innerText,
+        schedule: !!nav.querySelector('a[href="/daily-schedule"]') };
+    })()`);
+    assert.ok(home.first, "staff tools should appear above the daily challenge at " + width);
+    assert.ok(home.bank, "problem bank action");
+    assert.equal(home.schedule, email === STAFF, "only coordinators see the schedule");
+    if (email === REVIEWER) assert.match(home.bank, /review/i);
+  }
+  await size(1440);
+}
+
+async function checkPreferences() {
+  const toggle = `document.querySelector('header [role="switch"][aria-label="Dark mode"]')`;
+  const font = `document.querySelector('header select[aria-label="Interface font"]')`;
+  async function change(theme, value) {
+    await run(`${toggle}.focus()`);
+    for (const type of ["rawKeyDown", "keyUp"]) {
+      await send("Input.dispatchKeyEvent", { type, key: " ", code: "Space", windowsVirtualKeyCode: 32 });
+    }
+    await see("keyboard theme " + theme, `document.documentElement.dataset.theme === "${theme}"`);
+    await run(`(e => { e.value = "${value}"; e.dispatchEvent(new Event("change", { bubbles: true })); })(${font})`);
+    await see("font " + value, `document.documentElement.dataset.font === "${value}"`);
+  }
+  await see("header appearance controls", `!!${toggle} && !!${font}`);
+  await change("light", "mono");
+  const previous = await run("performance.timeOrigin");
+  await send("Page.reload");
+  await see("fresh page", `performance.timeOrigin !== ${previous} && document.readyState === "complete" && !!document.querySelector(".header-account")`);
+  await see("saved appearance", `document.documentElement.dataset.theme === "light" &&
+    document.documentElement.dataset.font === "mono" && ${font}.value === "mono" && ${toggle}.getAttribute("aria-checked") === "false"`);
+  await change("dark", "system");
+}
+
 async function layouts(paths, navigation) {
   for (const width of [1440, 390]) {
     await size(width);
@@ -106,8 +154,9 @@ try {
   for (const domain of ["Page", "Runtime", "Network"]) await send(domain + ".enable");
   await size(1440);
 
-  await signIn(STUDENT);
+  await checkHome(STUDENT);
   await layouts(["/", "/contests", "/standings", "/archive", "/profile", "/integrity"], "Student navigation");
+  await checkPreferences();
   await open("/problems");
   await see("staff page refusal", `/Sign in with a setter or reviewer account/.test(document.querySelector("main").innerText)`);
 
@@ -127,7 +176,8 @@ try {
   await click("Sign out");
   await see("sign-in form", `!!document.querySelector("input[type=email]")`);
 
-  await signIn(STAFF);
+  await checkHome(REVIEWER);
+  await checkHome(STAFF);
   await layouts(["/daily-schedule", "/problems", "/event-operations", "/operations-health", "/replay-review", "/championship"], "Staff navigation");
   await open("/event-operations");
   await see("event list", `document.querySelectorAll("select")[0]?.options.length > 1`);

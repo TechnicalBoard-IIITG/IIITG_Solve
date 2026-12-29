@@ -23,18 +23,20 @@ def check():
     approved = sql("""SELECT v.id FROM problem_versions v JOIN problem_approvals a ON a.version_id=v.id
       WHERE v.division='junior' AND v.title='Triangular numbers' ORDER BY v.created_at LIMIT 1""")
     assert approved, "Run tests/problem_bank.py first"
-    student, staff = PREFIX + "-ui", PREFIX + "-ui-staff"
+    student, staff, reviewer = PREFIX + "-ui", PREFIX + "-ui-staff", PREFIX + "-ui-reviewer"
     roster(student, 1)
-    roster(staff, 2)
-    # Creates the staff user so its roles can be granted.
-    api(client := browser(), "auth/verify", 204, challenge(client, staff))
+    for account in (staff, reviewer):
+        roster(account, 2)
+        api(client := browser(), "auth/verify", 204, challenge(client, account))
     sql(f"INSERT INTO user_roles(user_id,role) SELECT u.id,r.name FROM users u,roles r WHERE u.email='{staff}@iiitg.ac.in'")
+    sql(f"INSERT INTO user_roles(user_id,role) SELECT id,'reviewer' FROM users WHERE email='{reviewer}@iiitg.ac.in'")
     event, _ = add_daily(approved)
     open_daily(event)
     try:
         subprocess.run(["node", str(Path(__file__).with_suffix(".mjs"))], check=True, timeout=240, env={
             **os.environ, "SITE": SITE, "MAIL": MAIL, "CHROME": chrome, "EVENT": event,
-            "STUDENT": student + "@iiitg.ac.in", "STAFF": staff + "@iiitg.ac.in"})
+            "STUDENT": student + "@iiitg.ac.in", "STAFF": staff + "@iiitg.ac.in",
+            "REVIEWER": reviewer + "@iiitg.ac.in"})
     finally:
         sql(f"UPDATE daily_events SET state='closed',closes_at=now() WHERE id='{event}'")
     assert sql(f"SELECT count(*) FROM submissions WHERE event_id='{event}'") == "1"
